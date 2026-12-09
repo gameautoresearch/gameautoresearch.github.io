@@ -6,11 +6,26 @@ training runs.**
 
 ---
 
-## 1. Compute Default: Modal `L40S` and `H100`
+## 1. Compute Default: Modal `L40S` and `H100` (Plus Multi-Tier Scaling)
 
 Default to **Modal** with **NVIDIA `L40S`** and **`H100`** GPUs for cloud
-training (plus local CPU/MPS for `$0` smoke tests). Do not add other cloud
-providers or complex multi-cloud setups unless there is a strong reason.
+training (plus local CPU/MPS for `$0` smoke tests). Only scale up to multi-node
+**`H200` / `B200`** fleets or add an owned `$0` GPU cluster (e.g., local 8× 4090
+box) once profiling proves it wins on **`$/1M steps`** or wall-clock turnaround.
+
+### Hard Pre-Optimization Gates (Save Thousands Before Scaling)
+- **No premature engine rewrites:** Never start a parallel Rust/C++ rewrite of a
+  working wrapped native/web server until `GAME_ONTOLOGY.md` and Phase 2's
+  `truth_gate.py` are frozen *and* profiling proves raw sim SPS (not env bugs or
+  strategy discovery) is the sole bottleneck.
+- **No "patch-and-pray" full sends (`>$20`):** After any gameplay, reward, or
+  mask fix, run a **2-minute `$0` local behavioral trace** proving the target
+  mechanic fires (`count > 0`) with zero regressions before launching multi-GPU
+  RL.
+- **Binary & schema SHA lock across machines:** Embed `git_sha + obs_schema_hash`
+  in every compiled `.so`/`.dylib`/WASM library and assert exact equality before
+  training or remote evaluation so stale remote binaries can never silently
+  zero new observation channels.
 
 ### Why Compare `L40S` vs. `H100` Early (Never Guess by Hourly Price!)
 Always run a **2-minute speed & cost comparison** across `L40S` and `H100`
@@ -82,6 +97,18 @@ class, and Amdahl's Law ceilings before committing real budget.
    - Measure steady-state SPS after `torch.compile` warmup on identical update
      counts so compile latency or changing episode lengths do not skew `L40S`
      vs `H100` comparisons.
+7. **15-Minute Behavioral Stop-Loss & Straggler Cleanup (Mandatory on `>$20` Runs):**
+   - Save checkpoints every ~5–15 minutes and trigger **decoupled async evals**
+     (0% GPU stall on training workers).
+   - At minute 10–15 (`r04–r06`), pull the early checkpoint, run a fast
+     **Behavior Runner** trace, and **immediately `modal app stop`** if:
+     - `takeover_rate > 0` or `OpOK < 95%`,
+     - core macro milestones from `GAME_ONTOLOGY.md` collapse, or
+     - policy entropy collapses (`< 0.10`), explodes (`> 1.5`), or logits spike
+       (`|logit_max| > 20`).
+   - The moment Worker 0 commits the final target checkpoint & summary to `/vol`,
+     **stop straggler containers immediately** so trailing workers never burn
+     idle GPU minutes.
 
 ---
 

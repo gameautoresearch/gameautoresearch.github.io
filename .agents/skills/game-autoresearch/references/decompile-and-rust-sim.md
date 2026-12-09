@@ -26,6 +26,14 @@ into Rust blindly before measuring whether the existing code is fast enough.
      leaks memory on reset, or stays stuck at hundreds of steps/s → **extract
      its rules/data tables into a clean headless Rust simulator** and use the
      original game as your differential parity oracle.
+   - **Hard Freeze Gate Before Rewriting:** Never launch a parallel Rust rewrite
+     of a runnable native/production server *before* `GAME_ONTOLOGY.md`, the
+     full human action space, and Phase 2's Truth Gate invariants (reachability,
+     zero-takeover, zero-cheat) are locked — otherwise every rule/mask fix
+     triggers days of parity churn.
+3. **Embed a binary & schema SHA lock:** Export `engine_git_sha()` and
+   `obs_schema_hash()` from the native/WASM bridge so training and remote
+   evaluation scripts abort loudly on binary mismatch across machines.
 
 ### Clean Wrapping Pattern (When Native/Web Code Wins)
 - **Local process / headless bridge:** Expose a minimal JSONL or binary
@@ -92,7 +100,69 @@ reference/               # Local muted live-game differential oracle (never ship
 
 ---
 
-## 4. Phased Build & Live Differential Oracle Parity
+## 4. Side-Track Master Rust Builder & Parallel Subagent Swarm
+
+Recreating a complex game simulator sequentially with a single agent is slow and
+prone to context overload. Whenever you choose to build a Rust simulator —
+either in **Path A (local decompile)** or in **Path C (once `GAME_ONTOLOGY.md`
+and Phase 2's Truth Gate are frozen and profiling confirms sim SPS is a
+bottleneck)** — run a dedicated **Master Rust Builder Agent** on an **isolated
+side track** (separate git worktree/branch, e.g., `rust-sim-port`) so it builds
+at maximum speed without ever blocking or destabilizing the Main RL thread.
+
+### 3-Wave Master-Worker Reconstruction Protocol
+
+```text
+Master Rust Builder Agent (isolated side worktree: rust-sim-port)
+  ├── Wave 1 (Parallel Read-Only Codebase Audit — 5–6 subagents):
+  │     ├── Defs & Data-Tables Reader     (XML/JSON/CSV/binary -> dense u16 schema)
+  │     ├── World, Map & Pathfind Reader  (grid, collision, FoW, spatial queries)
+  │     ├── Economy & Progression Reader  (resources, buildings, tech, shops, limits)
+  │     ├── Combat, Physics & AI Reader   (damage, cooldowns, NPCs, ZERO_CHEAT AI)
+  │     └── Lifecycle, RNG & I/O Reader   (PRNG, scheduler/FSM, win/loss, snapshots)
+  │
+  ├── Wave 2 (Master Interface Freeze — Single Source of Truth):
+  │     Lock Cargo workspace, dense u16 IDs, WorldState structs, module traits,
+  │     obs/mask #[repr(C)] C-ABI + engine_git_sha/obs_schema_hash, & oracle schema
+  │
+  └── Wave 3 (Parallel Module Reconstruction + Continuous Parity Swarm):
+        ├── Worker Subagents (disjoint files/crates: defs, world, economy, combat/AI, env+FFI)
+        ├── Dedicated Parity & Oracle Verifier Subagent (active differential probes vs real game)
+        └── Parallel Visual Verifier Subagent (Track B: <game>-viewer + 100%-real-asset HTML5 UI)
+```
+
+1. **Wave 1 — Parallel Codebase Scan:** Master spawns read-only subagents in
+   parallel across every subsystem of `.game_data/decompiled/` or the native
+   source repo. Each subagent produces exact formulas, edge cases, constants,
+   and `file:line` citations for its subsystem — eliminating single-context
+   truncation.
+2. **Wave 2 — Master Interface Freeze (Zero Merge Collisions):** Before any
+   worker writes implementation code, the Master Agent commits compiling
+   skeleton crates with **locked shared types** (`<game>-defs` IDs, `<game>-sim`
+   `WorldState` fields & subsystem method signatures, `<game>-env` obs/mask
+   layout, `<game>-py` C-ABI + `engine_git_sha()`/`obs_schema_hash()`, and the
+   oracle comparison schema).
+3. **Wave 3 — Parallel Reconstruction & Continuous Differential Parity:**
+   - Master fans out **disjoint worker subagents** across crates/modules so
+     parsing, world/pathfinding, economy, combat/AI, and `FastPool`/C-ABI are
+     reconstructed simultaneously.
+   - Simultaneously, a **dedicated Parity & Oracle Verifier subagent** runs
+     active differential oracle checks against the real game / native server
+     (static table fingerprints, combat/economy micro-traces, full-horizon
+     rollouts) and routes exact divergence traces straight back to the owning
+     worker until `0` blocking mismatches remain.
+   - *(If your model adapter does not support parallel subagents, run Waves 1–3
+     sequentially while keeping the exact same frozen-interface discipline.)*
+4. **Strict Handoff Gate Back to Main RL:** Keep Main RL running on the wrapped
+   native/web server (Path C) while the side-track Rust swarm builds. Only cut
+   training/eval over to Rust after the Master Rust Builder delivers:
+   **(a)** 100% pass on Section 7 invariants + differential oracle parity,
+   **(b)** 100% pass on Phase 2's `tests/truth_gate.py`, and
+   **(c)** verified end-to-end SPS speedup over native.
+
+---
+
+## 5. Phased Build & Live Differential Oracle Parity
 
 1. **Measure the real game's uncapped headless tick rate first** so every
    speedup multiple is grounded in reality.
@@ -110,10 +180,10 @@ reference/               # Local muted live-game differential oracle (never ship
 
 ---
 
-## 5. High-Throughput Rust Optimization Playbook (100% Bit-Exact)
+## 6. High-Throughput Rust Optimization Playbook (100% Bit-Exact)
 
 Keep speed commits separate from feature commits so regressions are never
-masked. Gate every optimization with the invariants in Section 6.
+masked. Gate every optimization with the invariants in Section 7.
 
 - **Exact discrete-event jump scheduling:** Skip empty ticks via linear scan
   (small entity counts) or a fixed-size O(1) bitset timing wheel (`trailing_zeros`)
@@ -139,7 +209,7 @@ masked. Gate every optimization with the invariants in Section 6.
 
 ---
 
-## 6. Mandatory Simulator Invariants
+## 7. Mandatory Simulator Invariants
 
 1. **Scheduler bit-exactness:** `step_ticks(N) == N × step_single_tick()` across
    peaceful, combat, high-entity, and multi-biome soaks.

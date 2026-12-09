@@ -29,12 +29,20 @@ Pick the loop mode that matches the maturity of the environment (users can
 specify which one they want upfront):
 
 ### Mode A — Multi-Phase Hypothesis Campaign (Best While Evolving Sim/Task/Stack)
-- Iterate cleanly across simulator speed, rewards/masks, scripted teachers,
-  BC/EI rounds, and model architecture.
-- Maintain **`NOTES.md`** (hypothesis, changes, cost, validation metrics,
-  decision) so context compaction or multi-step restarts never lose state.
-- Check live logs at minutes 5–15 (Post-BC + first 2 evals); cancel broken runs
-  early while keeping mid-run Volume checkpoints.
+- Iterate cleanly across simulator speed, rewards/masks, surgical overrides,
+  imitation/logit unburying, untethered outcome RL, and model architecture.
+- Maintain **`NOTES.md`** (hypothesis, changes, cost, stratified validation
+  metrics, behavior forensics, decision) AND a machine-readable
+  **`RESEARCH_STATE.json`** (active cloud job IDs, compiled binary/schema SHA,
+  verified per-map SOTA, spend totals, open hypotheses) so parallel subagents or
+  side threads never operate on stale state or burn GPUs on invalidated runs.
+- Enforce **one-variable-at-a-time discipline** on `>$50` runs (never stack >2
+  untested hyperparam/reward/regularizer changes without a 2-minute canary).
+- Run the **15-minute behavioral stop-loss** (pull early checkpoint + Behavior
+  Runner check; cancel broken runs immediately while keeping Volume checkpoints).
+- Invoke the **Fresh-Context `BehaviorChecker` (Red-Team Auditor) subagent**
+  (see [deep-rules-scan-and-behavior-checker.md](deep-rules-scan-and-behavior-checker.md))
+  before any `>$50` launch and before declaring any SOTA.
 - When exploring multiple independent scenarios or major hypotheses in parallel,
   isolate each track in its own **git worktree**, Modal app/volume namespace,
   and budget ledger.
@@ -72,11 +80,21 @@ specify which one they want upfront):
    an autonomous coding model spend cloud budget, run one cheap deterministic
    scripted check through `check → train → early-stop salvage → eval` to confirm
    the broker, Modal worker, Volume checkpointing, and evaluator all work.
-4. **Mandatory Head-to-Head Tournaments for Competitive / Multi-Policy Games:**
+4. **Mandatory Head-to-Head Tournaments & Versioned `O(1)` Anchor-Pool Elo Seasons:**
    Fixed scripted panels saturate quickly and poorly separate strong policies.
-   End competitive campaigns with a **paired-seat round-robin tournament**
-   (Bradley–Terry Elo + map-clustered bootstrap CIs, counting failed/unexported
-   entries as forfeits rather than dropping them).
+   - Always **stratify scores by map group / mode / ruleset** — never hide a
+     collapse on one queue inside an aggregate average, and never omit queues
+     with `0` eval games.
+   - Start a **new versioned Elo season** whenever `engine_sha` changes gameplay
+     rules, masks, or opponent fairness (never mix pre-fix and post-fix matches).
+   - Scale ladders cleanly with **`O(1)` Anchor-Pool calibration** (evaluate each
+     new candidate via paired-seat / team-aligned mirrored matches against a
+     fixed anchor spine: `Fair Built-in AI = 1500`, `Random`, `Legacy Champ`,
+     and current SOTA — using Bradley–Terry Elo + map-clustered bootstrap CIs,
+     counting failed/unexported entries as forfeits).
+   - **Hard Sanity Alarm:** If `Random` ever approaches or beats `Fair Built-in
+     AI` on the Elo ladder, **HALT immediately** — takeover or team-carry
+     contamination is present.
 
 ---
 
@@ -117,3 +135,9 @@ Never build a bespoke agent loop per game. Use **one uniform workspace**
 | **Self-play metric illusion** (100% self-play win rate hiding collapse vs simple baselines) | Always anchor self-play against fixed unseen baselines and diverse frozen past checkpoints |
 | **Oversized slow models / silent export forfeits** | Keep initial architectures lean until GPU is under-utilized; verify export/reload in `$0` smoke |
 | **Conflating feature edits with speed benchmarks** | Separate parity/feature commits from pure-speed commits and benchmark on identical scenarios |
+| **Invisible production-server side effects** (AFK kickout → takeover bot, unwired prerequisites, cheating built-in AI, voluntary quit) | Run the 5-subagent Onboarding Deep Scan (`GAME_ONTOLOGY.md`) + `tests/truth_gate.py` before any `>$10` spend |
+| **Blind multi-GPU reward shaping on unproven long-horizon macro** | Screen uncertain hypotheses via `$5–$15` surgical overrides first; fix broken rewards/buried logits directly; use minimal kickstart BC only for true sparse cliffs |
+| **Scripted-teacher / KL-tether ceiling** (piling `if/else` scripts into offline BC + KL anchor fights PPO) | Route by problem type: surgical logit unburying for dead single verbs; drop KL tether (`kl → 0`) into pure-outcome PFSP + Exploiter RL |
+| **Stale engine binaries & aggregate Elo hiding map collapses** | Embed `git_sha + obs_schema_hash` in binaries (abort on mismatch); stratify all reports by map/mode; run fresh-context `BehaviorChecker` before SOTA claims |
+| **Premature parallel Rust engine rewrite** (chasing parity for days while rules/actions still evolve) | Freeze `GAME_ONTOLOGY.md` + Truth Gate first; only rewrite if profiling proves raw sim SPS is the sole bottleneck |
+| **Scale-before-truth & patch-and-pray full sends** | Enforce a 2-minute local behavioral proof (`count > 0`) after every fix + 15-min behavioral stop-loss on cloud runs |

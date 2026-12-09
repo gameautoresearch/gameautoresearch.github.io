@@ -1,128 +1,154 @@
-# Bootstrapping (Teachers, BC, PPO), Rewards & Masking
+# Trace Router, Surgical Overrides, BC, Outcome RL & Masking
 
-Use this guide in **Phases 2, 4, and 5**. It provides **pragmatic defaults and
-universal pitfalls** without locking the agent into one rigid algorithm.
-
----
-
-## 1. Default Starting Point (Non-Prescriptive)
-
-- **Default baseline:** **PPO**, paired with **Behavioral Cloning (BC) from
-  strong scripted teachers** whenever the game is long-horizon, sparse-reward,
-  or strategy/building-heavy (this bootstrap works especially well for
-  deterministic and strategy games).
-- **Short reactive / tactical tasks:** Start with scratch PPO (or recurrent
-  PPO if partially observable) directly — no teacher required.
-- **Let the agent adapt to the game:** Treat PPO + BC as the reliable baseline,
-  not a rigid mandate. Based on validation results and the game's structure,
-  the agent is free to introduce recurrent state, self-play with frozen rivals,
-  tree search, evolutionary search, supervised sub-heads, or custom network
-  heads whenever they beat the baseline on unseen validation seeds.
+Use this guide in **Phases 2, 4, and 5**. It routes training strategy by
+**trace availability**, **horizon length**, and **exact behavioral bottleneck**
+— avoiding both blind multi-GPU reward shaping and scripted-teacher ceilings.
 
 ---
 
-## 2. Environment Interface: Granularity, Observations & Masks
+## 1. Day-0 Trace & Horizon Router (Pick the Fastest Honest Path)
 
-### Keep Mechanics Real; Control Horizon Cleanly
+Before writing a single reward weight or scripted bot, consult
+`GAME_ONTOLOGY.md`'s **Trace Availability Verdict** and **True Horizon**:
+
+| Regime | Recommended Path | Why |
+|---|---|---|
+| **1. Traces Available** *(human replays, server match logs, or strong existing AI)* | **Collect & filter winning/elite traces → Imitation Learning (BC) → Behavior Runner retention check → Untethered Outcome RL (`kl → 0`) + PFSP + Exploiters** | Shortcut past months of reward engineering: BC supplies the human macro & action-space skeleton immediately, and pure-outcome RL + Exploiters push past human ceilings. |
+| **2. Zero Traces + Short / Reactive Horizon** | **Pass Truth Gate → Scratch RL** (PPO / recurrent PPO + self-play for PvP) | Credit assignment is short enough that clean terminal/minimal shaping discovers strong play directly without heuristic bias. |
+| **3. Zero Traces + Long-Horizon / Sparse Cliff** | **Cheap `$5–$15` Surgical-Override Hypothesis Compass → Route by Bottleneck (Section 2 below) → Untethered True-Horizon Outcome RL + PFSP + Exploiters** | Blind random exploration cannot discover 300-step saving/build chains, while giant `if/else` teachers create a BC ceiling. Test cheaply, fix root causes, then unleash pure RL. |
+
+*Non-prescriptive rule:* Keep PPO + BC as the reliable baseline, not a rigid
+mandate. Let the agent adopt recurrent memory, tree search, evolutionary search,
+or supervised auxiliary heads whenever they beat the baseline on stratified
+unseen validation seeds.
+
+---
+
+## 2. Long-Horizon Zero-Trace Routing (Avoid Both Blind PPO & Teacher Ceilings)
+
+When improving a policy on a long-horizon zero-trace game, **do not run
+`Override → Offline BC → KL-Tethered PPO` blindly for every problem.** Offline
+BC typically retains only ~70–85% of a script and KL-to-BC actively pulls RL
+back down toward the script's ceiling. Instead, route each bottleneck to its
+cleanest fix:
+
+| Bottleneck Surfaced by Behavior Runner | Cleanest, Highest-Ceiling Loop |
+|---|---|
+| **A. Broken rewards, masks, or silent self-sabotage** | **Fix env/mask + Truth Gate → Straight to Online RL** *(skip ablation & BC completely)*. |
+| **B. Dead / underused single verb** *(1-step decision buried at `logit < -12`)* | **Quick `$5` override screen** (verify strategic value) → **Surgical Logit Unburying** (reset buried verb bias toward `0` at RL init) + **Online RL**. *Never* apply blunt global `z_loss` across all verbs (which destroys sharp learned policies). |
+| **C. Multi-hour sparse exploration cliff** *(many-step chain with `~0` random discovery probability)* | **`$5–$15` surgical-override proof** (verify the strategy actually clears the cliff & wins on mirrored gauntlets) → **Minimal Kickstart BC** (or decaying teacher kickstart `p_teacher: 0.5 → 0.0`) *solely* to enter the survival/win basin → **Zero-Script Retention Check** → **Drop KL tether (`kl → 0`)**. |
+| **D. Breaking past human / scripted ceilings** | **Pure-Outcome True-Horizon RL (`dense → 0`, `kl → 0`) + PFSP Pool (pinned historical kings) + Dedicated Exploiter** (frozen main agent opponent, `kl = 0`) → **Fold frozen Exploiter into PFSP** and harden. |
+
+### Cheap Surgical-Override Hypothesis Screening (`$5–$15` Loop)
+1. Write 2–6 concrete gameplay hypotheses grounded in `GAME_ONTOLOGY.md` (e.g.,
+   *"save scarce resource for Tier-9 upgrade"*, *"build frontline vision"*).
+2. Implement each as a lightweight 10–30 line runtime override wrapper on top of
+   the current SOTA neural checkpoint (**zero retraining**).
+3. Run mirrored, **team-aligned** full-horizon gauntlets across **all map/mode
+   groups**, and inspect the **4-Table Behavior Runner** output:
+   - Did every override actually fire (`ovr_count > 0`)? If `0`, stop — you
+     found an engine/mask bug!
+   - Did it actually win on every map group, or win Map A while collapsing on
+     Map B?
+
+---
+
+## 3. Environment Interface: Horizon Parity, Observations & Masks
+
+### Keep Mechanics & Horizon Real
+- **Horizon Parity (Non-Negotiable):** Train on the **true evaluation horizon**
+  (`0 → T_end`). Training on truncated early-game chunks Goodharts short-term
+  proxies and collapses on late-game objectives. For very long games, use
+  **Episode-0 snapshot staggering** (mixing `t=0` starts with quality-filtered
+  on-policy mid-game snapshots from winning/healthy games — never poisoned
+  near-dead snapshots).
 - Avoid fake macro shortcuts that turn the policy into a button-presser over a
-  hardcoded bot. If the full game is too long at first, shrink the map or
-  episode length while keeping real mechanics.
-- For real-time strategy or colony sims with idle periods, use an **event-driven
-  clock** (0-tick planning pauses + fast time-skip that auto-interrupts on
-  crises/combat) to collapse millions of ticks into hundreds or low thousands
-  of RL decisions.
+  hardcoded bot. For real-time strategy or colony sims with idle periods, use an
+  **event-driven clock** (0-tick planning pauses + fast time-skip / idle-night
+  skip that auto-interrupts on crises/combat).
 - **Force desired behaviors via physics, not hackable bribes:** Make core skills
-  physically necessary (scarce ammo, real hazards, sealed walls/obstacles)
-  rather than paying small per-click bonuses.
+  physically necessary rather than paying small per-click bonuses.
 
-### Observations & Action Masking Pitfalls
-- **Preserve local spatial precision:** Strided convolutions + pooling can blur
-  adjacent tiles into one cell, blinding mining/building/aiming policies. Pair
-  an un-pooled local crop (or 1:1 U-Net with `(x, y)` coordinates) with wide
-  context and entity vectors.
-- **Separate Critic trunk (recommended when values spike):** Giving the Critic
-  its own encoder stops volatile combat/crisis value targets from destabilizing
-  actor representations.
-- **Block 0-tick infinite loops:** Mask already-selected tiles in the current
-  0-tick pause and mask idempotent state toggles (`SetPriority`, `SetTarget`)
-  so deterministic evaluation cannot spin until episode truncation.
-- **Step-boundary cooldown parity (`ticks_per_step > 1`):** Always check
-  `cooldown < ticks_per_step`, never `cooldown == 0`, or conditional sub-head
-  masks (`aim`, `target`) can evaluate false on every actual firing frame and
-  zero out gradients.
-- **Conditional sub-head gradient masking:** Only accumulate policy gradients
-  for dependent sub-heads on steps where that sub-action actually fired.
+### Fix Action/Obs Factorization *Before* Throwing PPO at Retention Gaps
+When a pure-neural BC student leaks resources or drops milestones relative to
+its teacher, **do NOT throw PPO at it first** — inspect the Behavior Runner's
+resource-drain and verb tables:
+- **Action conflation:** If one overloaded button executes both high-value and
+  junk upgrades (leaking scarce resources), **split the verb or argument**.
+- **Observation aliasing:** If distinct resource nodes, threats, or structures
+  share a spatial channel, **separate the channels**.
+- **Cross-map conflict:** If different maps/queues require opposite tempos,
+  **condition the network explicitly on map/ruleset ID** (or train per-ruleset
+  specialists routed at inference).
+- **Preserve local spatial precision:** Pair an un-pooled local crop (or 1:1
+  U-Net with `(x, y)` coordinates) with wide context and entity vectors.
+- **Separate Critic trunk (or CTDE Omni-Critic):** Giving the Critic its own
+  encoder (and privileged training-time info in partially observable games)
+  stabilizes value targets without leaking into the actor.
+- **Block 0-tick loops & fix step-boundary cooldowns:** Mask idempotent toggles;
+  always check `cooldown < ticks_per_step` (never `== 0`); mask conditional
+  sub-head gradients on steps where that sub-action did not fire.
 
 ---
 
-## 3. Reward Shaping & Anti-Hacking Principles
+## 4. Reward Shaping & Anti-Hacking Principles
 
-Scalar returns routinely go up while actual play gets worse. Guard against
-common exploits upfront:
+Scalar returns routinely go up while actual play gets worse. Guard upfront:
 
-1. **Audit the game's built-in score first:** Never blindly copy a native
-   in-game score/rating as your reward — verify it is stationary and actually
-   reflects winning play.
-2. **Shadow-log candidate reward terms before activating them:** Compute new
-   shaping terms in `info` / replay logs first to inspect their natural scale
-   and side effects across baseline runs before adding them to the active reward.
+1. **Audit built-in score & terminal gradients first:** Never blindly copy a
+   native score, and verify terminal outcomes actually separate winners from
+   losers (e.g., never pay an identical flat penalty to all seats on time-limit
+   draws — use zero-sum rank or objective-aligned terminal rewards).
+2. **Shadow-log candidate reward terms before activating them:** Inspect their
+   natural scale and side effects across baseline traces before enabling them.
 3. **Scale continuous rewards strictly by `dt_sim_time`:** Pay `0` continuous
-   reward on 0-tick planning actions so agents cannot farm dense rewards while
-   paused.
+   reward on 0-tick planning actions.
 4. **Pay milestones once on valid completed high-water marks (HWM):** Never pay
-   for placing/destroying blueprints or un-enclosed spam; pay once when a valid
-   milestone completes.
-5. **Close the truncation loophole:** Pay `0` terminal bonus (and apply a
-   penalty) when an episode hits `truncated` instead of finishing cleanly.
-6. **Check for farming & turtling exploits in replays:** Classic hacks include
-   spamming cheap clicks, farming infinite enemy spawners, avoiding a risky win
-   objective to farm safe survival points, or exploiting collision/boundary
-   quirks.
+   for placing/destroying blueprints; pay once on valid completion.
+5. **Close truncation & zombie-seat loopholes:** Pay `0` terminal bonus on
+   unnatural truncation, guarantee `terminalPaid` fires **at most once**, and
+   zero out dead/padded seats via `alive_mask`.
+6. **Anneal dense proxies once macro is alive:** Once BC or early RL has
+   entered the winning basin, shrink dense shaping toward `0` so pure win/loss
+   outcome drives superhuman play.
 
 ---
 
-## 4. Scripted Teacher, BC & RL Stabilization Checklist
+## 5. Imitation (BC) & RL Stabilization Checklist
 
-When bootstrapping with scripted teachers and BC before PPO:
-
-1. **Make scripted teachers deterministic given visible state:** Hidden RNG
-   coin flips inside a teacher create multi-modal targets for identical
-   observations and blur spatial BC logits. Get diversity from procedural maps
-   (or explicit observable style tokens) instead.
-2. **Filter BC / self-improvement datasets to winning/elite episodes:**
-   Training imitation on wipes drags the policy down; filtering to winning runs
-   often doubles post-BC performance.
-3. **Handle class imbalance & masked targets in BC:**
-   - Upweight rare high-leverage planning/build actions against dominant
-     wait/no-op/time-skip actions.
-   - Pass `ignore_index=-100` for masked/illegal targets so `-1e9` logits never
-     produce NaN/exploding cross-entropy.
-4. **Avoid off-policy DAgger on stateful-queue teachers:** If a teacher tracks
-   an internal multi-step build queue, student divergence desyncs the queue and
-   corrupts imitation. Use clean BC + **Winning-Only Filtered Expert Iteration**
-   (or only use DAgger with strictly stateless/Markovian experts).
-5. **Stabilize the BC → PPO handoff:**
-   - Run a short **Critic-only warmup** (frozen actor, Huber value loss) before
-     unfreezing PPO so initial critic shock doesn't wipe out BC weights.
-   - **Stagger initial env resets** across episode phases before warmup so all
-     parallel envs don't hit a mid-game crisis in the same batch.
-   - Use **tick-aware discounting** ($\gamma_t = \gamma_0^{\Delta t / \Delta t_{\text{ref}}}$)
-     whenever actions span variable tick counts (0-tick clicks get $\gamma=1.0$).
-   - Keep an optional **Forward-KL anchor** on fragile multi-step build plans
-     (re-anchored per iteration) while letting tactical sub-heads explore freely.
-   - Watch for **strategy collapse in self-play:** mix in diverse frozen past
-     or scripted rivals so adversarial agents don't cycle or collapse.
+1. **Deterministic teachers / filtered traces:** Remove hidden RNG coin flips
+   from scripted teachers (which blur spatial BC logits) and filter human/bot
+   BC datasets to **winning / elite trajectories**.
+2. **Handle class imbalance & masked targets in BC:** Upweight rare
+   high-leverage planning/build actions against wait/no-op; pass
+   `ignore_index=-100` for masked/illegal targets so `-1e9` logits never NaN.
+3. **Avoid off-policy DAgger on stateful-queue teachers:** Use clean BC +
+   Winning-Only Filtered Expert Iteration (or strictly Markovian experts).
+4. **Stabilize the BC → RL handoff:**
+   - Short **Critic-only warmup** (frozen actor, Huber value loss) so initial
+     critic shock does not wipe out BC weights.
+   - **Stagger initial env resets** across episode phases so parallel envs do
+     not hit a mid-game crisis in the same batch.
+   - **Tick-aware discounting** ($\gamma_t = \gamma_0^{\Delta t / \Delta t_{\text{ref}}}$)
+     whenever actions span variable tick counts.
+   - **Decay KL anchors quickly (`kl → 0`):** Only use Forward-KL briefly if
+     needed to survive early critic shock; drop it before chasing superhuman
+     play.
+   - **Prevent self-play collapse:** Maintain a **PFSP pool** of pinned
+     historical kings + fair baselines, and run periodic **Exploiter** passes
+     (`kl = 0` against frozen main agent) folded back into PFSP.
 
 ---
 
-## 5. Mandatory Replay Forensics Loop
+## 6. Continuous Behavior Runner & Visual Replay Forensics
 
-Inspect unseen-seed replays in your local HTML visual verifier (see
-[visual-replay-verifier.md](visual-replay-verifier.md)) alongside
-`scripts/audit_replays.py` at **every milestone** (Teacher → Post-BC → Early
-Train → Mid Train → Final):
-- Action histograms (catches click-spam, 0-tick loops, unused actions)
-- Truncation %, survival/win timing, and primary objective completion
-- Spatial/aim error and resource/damage breakdowns
-- Visual inspection of uncherry-picked unseen seeds (catches subtle exploits
-  and simulator parity bugs masquerading as RL behavior)
+Run `scripts/behavior_runner.py` (see
+[deep-rules-scan-and-behavior-checker.md](deep-rules-scan-and-behavior-checker.md))
+alongside the local HTML5 visual verifier (see
+[visual-replay-verifier.md](visual-replay-verifier.md)) at **every milestone**
+(Override Screen → Post-BC → 15-min RL Stop-Loss → Mid Train → Final):
+- Execution & takeover health (`OpOK%`, `takeover_rate == 0%`, override fire
+  counts)
+- Top resource drains by verb
+- Milestone attainment vs. map ceiling + dead/buried verb logit census
+- Stratified per-map/mode scorecard + uncherry-picked single-seat traces
