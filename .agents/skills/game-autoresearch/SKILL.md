@@ -169,9 +169,10 @@ research subagents** ("Game Archaeologist Swarm"):
    classified into *(a) Strategic RL Action*, *(b) Zero-Downside
    Auto-Housekeeping*, or *(c) Explicitly Disabled* (quit/chat); intuitive
    early/mid/late human core loop and pro meta priors.
-4. **Server Side-Effects & Opponent-Cheat Archaeologist:** Exhaustive grep for
-   `ChangeToAI`, `IsRobot`, `KickOut`, `AutoBattle`, `Cheat`, `Protect`,
-   `GiveUp`, `AFK`, immunity, and loadout asymmetry across server & built-in AI.
+4. **Server Side-Effects & Opponent-Cheat Archaeologist:** Exhaustive search
+   for bot takeover, AFK/disconnect kick, auto-play, cheat/resource-grant,
+   grace/protection timer, surrender/quit, immunity, and loadout asymmetry
+   paths across server & built-in AI.
 5. **Traces & Interface Opportunity Archaeologist:** Determines whether human
    replays, server match logs, or strong bot traces can be collected as an
    imitation-learning shortcut, and flags action-conflation / obs-aliasing traps.
@@ -331,12 +332,12 @@ and [references/deep-rules-scan-and-behavior-checker.md](references/deep-rules-s
    workstreams never drift.
 2. **Run the continuous Behavior Runner loop at every milestone:**
    - Run `scripts/behavior_runner.py` after every ablation arm, Post-BC model,
-     and **15-minute RL checkpoint** (`r04–r06` stop-loss): emit the **4 tables**
+     and **15-minute RL checkpoint** (early-round stop-loss): emit the **4 tables**
      (Execution/Takeover Health, Top Resource Drains by Verb, Milestone
      Attainment vs. Ceiling + Buried/Spammed Verbs, Stratified Per-Map
      Scorecard) + single-seat microscope traces on failing seeds.
    - Auto-kill any run whose 15-min check shows `takeover_rate > 0`,
-     `OpOK < 95%`, core milestone collapse, or entropy/logit blowup.
+     `action_ok < 95%`, core milestone collapse, or entropy/logit blowup.
    - Feed surfaced insights directly back into agent upgrades (action split,
      obs channel separation, map conditioning, surgical logit unburying, or a
      new `$5` override hypothesis).

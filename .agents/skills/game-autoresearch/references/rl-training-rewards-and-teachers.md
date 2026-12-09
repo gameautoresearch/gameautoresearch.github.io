@@ -41,7 +41,7 @@ cleanest fix:
 
 ### Cheap Surgical-Override Hypothesis Screening (`$5–$15` Loop)
 1. Write 2–6 concrete gameplay hypotheses grounded in `GAME_ONTOLOGY.md` (e.g.,
-   *"save scarce resource for Tier-9 upgrade"*, *"build frontline vision"*).
+   *"save scarce resource for a late-tier upgrade"*, *"build frontline vision"*).
 2. Implement each as a lightweight 10–30 line runtime override wrapper on top of
    the current SOTA neural checkpoint (**zero retraining**).
 3. Run mirrored, **team-aligned** full-horizon gauntlets across **all map/mode
@@ -106,8 +106,8 @@ Scalar returns routinely go up while actual play gets worse. Guard upfront:
 4. **Pay milestones once on valid completed high-water marks (HWM):** Never pay
    for placing/destroying blueprints; pay once on valid completion.
 5. **Close truncation & zombie-seat loopholes:** Pay `0` terminal bonus on
-   unnatural truncation, guarantee `terminalPaid` fires **at most once**, and
-   zero out dead/padded seats via `alive_mask`.
+   unnatural truncation, guarantee terminal reward fires **at most once** per
+   agent, and zero out dead/padded seats via `alive_mask`.
 6. **Anneal dense proxies once macro is alive:** Once BC or early RL has
    entered the winning basin, shrink dense shaping toward `0` so pure win/loss
    outcome drives superhuman play.
@@ -147,7 +147,7 @@ Run `scripts/behavior_runner.py` (see
 alongside the local HTML5 visual verifier (see
 [visual-replay-verifier.md](visual-replay-verifier.md)) at **every milestone**
 (Override Screen → Post-BC → 15-min RL Stop-Loss → Mid Train → Final):
-- Execution & takeover health (`OpOK%`, `takeover_rate == 0%`, override fire
+- Execution & takeover health (`action_ok%`, `takeover_rate == 0%`, override fire
   counts)
 - Top resource drains by verb
 - Milestone attainment vs. map ceiling + dead/buried verb logit census

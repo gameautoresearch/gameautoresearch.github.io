@@ -143,7 +143,7 @@ def build_game_ontology(name: str) -> str:
 - Explicitly disabled / masked actions (voluntary quit, surrender, chat):
 
 ## 4. Server Side-Effects, Takeover Paths & Built-In AI Cheats
-- Code paths for `ChangeToAI`, `IsRobot`, `KickOut`, `AutoBattle`, `GiveUp`, `AFK`, `Protect`:
+- Code paths for bot takeover, AFK/disconnect kick, auto-play, surrender/quit, and grace/protection timers:
 - Built-in opponent AI cheats (resource grants, speed multipliers, wipeout immunity, loadout asymmetry) & exact `ZERO_CHEAT` switches:
 
 ## 5. Trace Availability & Interface Traps
@@ -161,7 +161,7 @@ Implement all 6 mandatory invariants grounded in GAME_ONTOLOGY.md:
   2. Zero-Takeover Invariant (0.0% bot takeover / AFK kickout / voluntary quit across full 0 -> T_end)
   3. Opponent Fairness (ZERO_CHEAT verified strictly on opponent AI, preserving symmetric neutral NPCs)
   4. Random-Floor Sanity Alarm (Random must lose decisively to Fair Built-in AI on full-horizon eval)
-  5. Terminal-Once & Mask Exactness (terminalPaid <= 1, alive_mask == 0 for dead seats, OpOK ~ 100%)
+  5. Terminal-Once & Mask Exactness (terminal reward fires <= 1, alive_mask == 0 for dead seats, action_ok ~ 100%)
   6. Engine Binary & Obs-Schema SHA Lock (abort immediately if training/eval binaries drift)
 """
 
@@ -185,7 +185,7 @@ def build_behavior_runner_stub(name: str) -> str:
 """Continuous Behavior Runner for {name} (run after every ablation, Post-BC, 15m RL stop-loss, and SOTA).
 
 Must emit the 4-Table Behavioral Forensics Report + optional single-seat microscope trace:
-  1. Execution & Invariant Health (OpOK%, takeover_rate == 0%, truncation%, override fire counts)
+  1. Execution & Invariant Health (action_ok%, takeover_rate == 0%, truncation%, override fire counts)
   2. Top Resource Drains by Verb (catch silent currency/action-budget leaks)
   3. Milestone Attainment vs. Ceiling + Verb/Logit Census (catch buried logits < -12 & spammed verbs)
   4. Stratified Per-Map / Per-Mode Scorecard (never hide a ruleset collapse in an average)

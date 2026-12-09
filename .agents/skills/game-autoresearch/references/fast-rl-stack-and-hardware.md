@@ -10,7 +10,7 @@ training runs.**
 
 Default to **Modal** with **NVIDIA `L40S`** and **`H100`** GPUs for cloud
 training (plus local CPU/MPS for `$0` smoke tests). Only scale up to multi-node
-**`H200` / `B200`** fleets or add an owned `$0` GPU cluster (e.g., local 8× 4090
+**`H200` / `B200`** fleets or add an owned `$0` GPU cluster (e.g., local multi-GPU
 box) once profiling proves it wins on **`$/1M steps`** or wall-clock turnaround.
 
 ### Hard Pre-Optimization Gates (Save Thousands Before Scaling)
@@ -100,9 +100,9 @@ class, and Amdahl's Law ceilings before committing real budget.
 7. **15-Minute Behavioral Stop-Loss & Straggler Cleanup (Mandatory on `>$20` Runs):**
    - Save checkpoints every ~5–15 minutes and trigger **decoupled async evals**
      (0% GPU stall on training workers).
-   - At minute 10–15 (`r04–r06`), pull the early checkpoint, run a fast
-     **Behavior Runner** trace, and **immediately `modal app stop`** if:
-     - `takeover_rate > 0` or `OpOK < 95%`,
+   - At minute 10–15 (first early checkpoints), pull the early checkpoint, run a
+     fast **Behavior Runner** trace, and **immediately `modal app stop`** if:
+     - `takeover_rate > 0` or `action_ok < 95%`,
      - core macro milestones from `GAME_ONTOLOGY.md` collapse, or
      - policy entropy collapses (`< 0.10`), explodes (`> 1.5`), or logits spike
        (`|logit_max| > 20`).

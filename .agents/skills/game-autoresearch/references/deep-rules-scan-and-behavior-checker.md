@@ -21,7 +21,7 @@ Immediately after onboarding the game (local decompile into `.game_data/`, open-
 | **1. Rules, Horizon & Map-Queue Archaeologist** | Match lifecycle, timers, FSM phases, victory/defeat/tie-break logic, scoring formulas, map/mode configs | Exact true match horizon (`T_end`), every phase transition, elimination/sudden-death triggers, exact score/win math, and a **Map/Mode Matrix** listing every distinct queue/ruleset and its starting-state differences. |
 | **2. Economy, Progression & Ceiling Archaeologist** | Resource generation/sinks, building/unit/item tables, tech prerequisites, cap/limit constants | Complete resource & progression tech tree, theoretical per-map ceilings (e.g., max mines/upgrades/units), scarce bottlenecks, and late-game snowball/attrition curves. |
 | **3. Human Core Loop & Strategy Archaeologist** | All player input/RPC handlers, UI commands, tutorial/meta docs, high-level game loop | **100% Legal Human Action Inventory** classified into *(a) Strategic RL Action*, *(b) Zero-Downside Auto-Housekeeping*, or *(c) Explicitly Masked/Disabled* (quit, chat, surrender). Document the **intuitive human core loop** (early/mid/late priorities, core trade-offs, human pro priors, and what "obviously sensible" vs. "obviously broken" play looks like). |
-| **4. Server Side-Effects & Opponent-Cheat Archaeologist** | Built-in AI scripts/BTs, AFK/disconnect handlers, matchmaking/bot-fill logic, difficulty modifiers | Exhaustive grep for hidden hijacks and asymmetry: `ChangeToAI`, `IsRobot`, `KickOut`, `AutoBattle`, `Cheat`, `Protect`, `GiveUp`, `AFK`, `RubberBand`, `Bonus`, `Immunity`, loadout overrides. List **every** code path that can take over a seat, terminate a player, or give built-in opponents unfair advantages. |
+| **4. Server Side-Effects & Opponent-Cheat Archaeologist** | Built-in AI scripts/BTs, AFK/disconnect handlers, matchmaking/bot-fill logic, difficulty modifiers | Exhaustive search for hidden hijacks and asymmetry: bot takeover, AFK/disconnect kick, auto-play, built-in AI cheats, grace/protection timers, surrender/quit, rubber-banding, resource/speed bonuses, immunity, and loadout overrides. List **every** code path that can take over a seat, terminate a player, or give built-in opponents unfair advantages. |
 | **5. Traces & Interface Opportunity Archaeologist** | Replay formats, match logs, server DBs, existing bots, obs/action boundaries | **Trace Availability Verdict:** Can we collect or parse human replays, server logs, or strong bot traces as an imitation-learning shortcut? Also flag potential **action conflation**, **observation aliasing**, and **map-conditioning** traps before designing the RL interface. |
 
 ### Synthesis Output: `GAME_ONTOLOGY.md`
@@ -39,7 +39,7 @@ Merge all 5 subagent reports into a single concise, checked-in **`GAME_ONTOLOGY.
 | **2. Zero-Takeover Invariant** | Runs a full `0 → T_end` episode on **every** map/mode group; asserts `bot_takeover == False`, `afk_kicked == False`, and `voluntary_quit == False` on **100.0%** of RL steps | Mid-match AFK kickouts silently handing RL seats to built-in AI, or policies triggering voluntary quit/surrender |
 | **3. Opponent Fairness (`ZERO_CHEAT`) Audit** | Verifies all hidden resource grants, speed multipliers, wipeout immunities, and loadout asymmetries are stripped on benchmark opponent AI (while preserving symmetric neutral/system NPCs) | Benchmarking against cheating built-in AI that prints free resources or ignores survival rules |
 | **4. Random-Floor Sanity Alarm** | Evaluates `Random` vs. `Fair Built-in AI` on the **exact full-horizon eval harness**; **FAILS** if `Random` approaches or beats Built-in AI | Eval contamination (takeover bots playing for `Random`, team-carrying, or broken reward/outcome attribution) |
-| **5. Terminal-Once & Mask Exactness** | Asserts terminal win/loss reward fires **at most once** per seat/agent, dead/padded seats are zeroed (`alive_mask == 0`), 0-tick loops are blocked, and `OpOK ≈ 100%` | Repeated terminal penalties per step, zombie-seat gradients, and infinite 0-tick spin loops |
+| **5. Terminal-Once & Mask Exactness** | Asserts terminal win/loss reward fires **at most once** per seat/agent, dead/padded seats are zeroed (`alive_mask == 0`), 0-tick loops are blocked, and `action_ok ≈ 100%` | Repeated terminal penalties per step, zombie-seat gradients, and infinite 0-tick spin loops |
 | **6. Engine Binary & Schema SHA Lock** | Embeds `git_sha + obs_schema_hash` in the compiled native/WASM library; training and evaluation scripts **abort immediately on mismatch** | Stale `.so`/`.dylib` binaries on remote eval boxes silently zeroing newly added observation channels |
 
 ---
@@ -57,11 +57,11 @@ Visual HTML5 replays are invaluable, but **never rely solely on eyeballing repla
 Every Behavior Runner pass must emit these 4 compact tables (saved to disk + summarized concisely):
 
 1. **Table 1 — Execution & Invariant Health:**
-   - `OpOK%`, failed-action breakdown by verb, `takeover_rate` (must be `0.0%`), `truncation_rate`, and override/trigger fire counts.
+   - `action_ok%`, failed-action breakdown by verb, `takeover_rate` (must be `0.0%`), `truncation_rate`, and override/trigger fire counts.
    - *Rule:* If an intended override or newly added mechanic fires `0` times (`count == 0`), **stop immediately** — you just found a mask, precondition, or wiring bug.
 2. **Table 2 — Resource Flow & Drain Attribution by Verb:**
-   - Exact spend of every scarce resource (gold, iron, energy, ammo, HP, action budget) broken down by top 5–10 action verbs.
-   - *Why it matters:* Instantly exposes silent resource leaks (e.g., one overloaded upgrade verb or low-value tech verb burning 70–88% of a critical currency before the policy can ever afford late-game milestones).
+   - Exact spend of every scarce resource (currency, materials, energy, ammo, HP, action budget) broken down by top 5–10 action verbs.
+   - *Why it matters:* Instantly exposes silent resource leaks (e.g., one overloaded upgrade verb or low-value tech verb burning 70%+ of a critical currency before the policy can ever afford late-game milestones).
 3. **Table 3 — Milestone Attainment vs. Ceiling + Verb/Logit Census:**
    - Every core milestone from `GAME_ONTOLOGY.md` compared against its **theoretical ceiling** (e.g., max tier reached, resource buildings vs. map max, key unlocks, survival/objective timing).
    - Full verb usage histogram + pre-mask mean/min logits: flags **buried/dead verbs** (`0%` usage, `logit < -12`) and **spammed/fidget verbs**.
