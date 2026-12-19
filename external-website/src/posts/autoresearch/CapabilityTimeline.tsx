@@ -49,8 +49,8 @@ const LAB_NAME: Record<LabKey, string> = {
   thinking: "Thinking Machines",
 };
 
-// Right-margin labels for the frontier leaders and latest addition.
-const MARGIN_KEYS = new Set(["sol62", "gem4n", "fable", "astra63"]);
+// Right-margin labels for the November frontier leaders (one per lab).
+const MARGIN_KEYS = new Set(["sol62", "gem4n", "fable"]);
 
 type InlineCfg = {
   dx: number;
@@ -61,9 +61,8 @@ type InlineCfg = {
 
 // Minimal inline callouts in open space to the left of key dots.
 const INLINE_LABELS: Record<string, InlineCfg> = {
-  astra63: { dx: -11, dy: 4, anchor: "end", narrowOnly: true },
   astra: { dx: -11, dy: 4, anchor: "end" },
-  sol62: { dx: -11, dy: -5, anchor: "end", narrowOnly: true },
+  sol62: { dx: -11, dy: 4, anchor: "end", narrowOnly: true },
 };
 
 const parseUtc = (iso: string) => {
@@ -178,9 +177,8 @@ export default function CapabilityTimeline() {
   const plotH = H - m.t - m.b;
 
   const tMin = Date.UTC(2026, 0, 22);
-  const endT = Math.max(...sortedModels.map((row) => parseUtc(row.date)));
-  const tMax = endT + 7 * 86400000;
-  const yMax = Math.max(5, Math.ceil(Math.max(...sortedModels.map(valOf)))) + 0.5;
+  const tMax = Date.UTC(2026, 10, 25);
+  const yMax = 5.5;
 
   const sx = (t: number) => m.l + ((t - tMin) / (tMax - tMin)) * plotW;
   const sy = (x: number) => m.t + ((yMax - x) / yMax) * plotH;
@@ -190,7 +188,7 @@ export default function CapabilityTimeline() {
         { t: Date.UTC(2026, 1, 1), label: "Feb" },
         { t: Date.UTC(2026, 4, 1), label: "May" },
         { t: Date.UTC(2026, 7, 1), label: "Aug" },
-        { t: endT, label: "Dec 2026" },
+        { t: Date.UTC(2026, 10, 18), label: "Nov 2026" },
       ]
     : [
         { t: Date.UTC(2026, 1, 1), label: "Feb" },
@@ -198,11 +196,12 @@ export default function CapabilityTimeline() {
         { t: Date.UTC(2026, 5, 1), label: "Jun" },
         { t: Date.UTC(2026, 7, 1), label: "Aug" },
         { t: Date.UTC(2026, 9, 1), label: "Oct" },
-        { t: endT, label: "Dec 2026" },
+        { t: Date.UTC(2026, 10, 18), label: "Nov 2026" },
       ];
 
-  const yTicks = Array.from({ length: Math.ceil(yMax) }, (_, i) => i);
+  const yTicks = [0, 1, 2, 3, 4, 5];
 
+  const endT = Date.UTC(2026, 10, 18);
   const stepPath = (() => {
     if (!frontier.length) return { line: "", area: "" };
     const x0 = sx(frontier[0].t);
@@ -250,7 +249,7 @@ export default function CapabilityTimeline() {
           height={H}
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label={`Compute multiplier (best in-session network) of ${DATA.models.length} models by release date from February to December 2026`}
+          aria-label={`Compute multiplier (best in-session network) of ${DATA.models.length} models by release date from February to November 2026`}
         >
           {/* Whisper-light tint above 1x (beats the unmodified PPO starter) */}
           <rect x={m.l} y={m.t} width={plotW} height={yOne - m.t} fill="#f4fafd" />
@@ -398,7 +397,7 @@ export default function CapabilityTimeline() {
             );
           })}
 
-          {/* Right-margin stacked labels for the highlighted releases */}
+          {/* Right-margin stacked labels for the November frontier leaders */}
           {!narrow &&
             marginModels.map((row) => {
               const cx = sx(parseUtc(row.date));

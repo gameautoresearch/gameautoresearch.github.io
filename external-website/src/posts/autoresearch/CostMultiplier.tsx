@@ -45,7 +45,6 @@ const DATA = raw as unknown as {
   usdPerGpuHour: number;
   starter: { hours: number; elo: number; n: number }[];
   recipes: Recipe[];
-  fill: Recipe[];
 };
 const RATE = DATA.usdPerGpuHour;
 const displayModel = (mo: string) =>
@@ -148,10 +147,7 @@ const point = (r: Recipe, hours: number, elo: number, final: boolean): Pt => {
     xTrainHi: at8 ? starterHoursFor(r.hi8!).hours / hours : null,
   };
 };
-const recipes = [
-  ...DATA.recipes,
-  ...DATA.fill.filter((r) => r.model === "GPT-6.3 Astra"),
-].filter((r) => r.curve.length);
+const recipes = DATA.recipes.filter((r) => r.curve.length);
 // The fresh 1 h finals (finals1h) are left off the plot: they only added noise (owner request, 2026-11-23).
 const curves = recipes.map((r) => ({
   r,
@@ -236,7 +232,7 @@ function TrainBars({
   onHoverModel: (model: string | null) => void;
 }) {
   const hasBelow = bars.some((p) => p.x < 1);
-  const m = { l: 12, r: 52, t: BAR_TOP, b: AXIS_BOTTOM };
+  const m = { l: 8, r: 52, t: BAR_TOP, b: AXIS_BOTTOM };
   const H = PANEL_H;
   const maxBar = Math.max(...bars.map((p) => p.x));
   const topTick = 2 ** Math.max(4, Math.ceil(Math.log2(maxBar)));
@@ -592,10 +588,10 @@ export function CostMultiplier() {
                   Starter 1×
                 </text>
                 <text
-                  x={W < 340 ? sx(cx(top)) - 12 : sx(cx(top)) + 10}
+                  x={sx(cx(top)) + 10}
                   y={sy(vy(top)) - 4}
                   className="viz-label"
-                  textAnchor={W < 340 ? "end" : "start"}
+                  textAnchor="start"
                   style={{
                     fontSize: 13.5,
                     fontWeight: 650,
@@ -606,10 +602,10 @@ export function CostMultiplier() {
                     strokeLinejoin: "round",
                   }}
                 >
-                  <tspan x={W < 340 ? sx(cx(top)) - 12 : sx(cx(top)) + 10} dy={0}>
+                  <tspan x={sx(cx(top)) + 10} dy={0}>
                     {displayModel(top.r.model)}
                   </tspan>
-                  <tspan x={W < 340 ? sx(cx(top)) - 12 : sx(cx(top)) + 10} dy={17}>
+                  <tspan x={sx(cx(top)) + 10} dy={17}>
                     {top.extrap ? "≈" : ""}
                     {fx(vy(top))}
                   </tspan>

@@ -1,5 +1,5 @@
 {
-  "source": "Pooled Polytopia empty-starter checkpoint Elo (2,499,920 games, 865 entrants, poly-fill-pooled-20261122) for the original 30 models, mapped onto the unmodified PPO starter compute curve (reports/polytopia/compute-multipliers-2026-11-20/curve.json). finalMult and bestMult are null below the 0.43x measured floor (starter-20m, -215 Elo); plotMult and bestPlotMult give the curve's raw extrapolation for visual placement within the <0.43x band. GPT-6.3 Astra adds 24,080 games on the same 15-minute starter scale. Earlier estimates are held fixed.",
+  "source": "Pooled Polytopia empty-starter checkpoint Elo (2,499,920 games, 865 entrants, poly-fill-pooled-20261122) across all 30 counted models, mapped onto the unmodified PPO starter compute curve (reports/polytopia/compute-multipliers-2026-11-20/curve.json). finalMult and bestMult are null below the 0.43x measured floor (starter-20m, -215 Elo); plotMult and bestPlotMult give the curve's raw extrapolation for visual placement within the <0.43x band.",
   "floorMult": 0.43,
   "models": [
     {
@@ -428,20 +428,6 @@
       "bestElo": 240,
       "bestMult": 3.48,
       "bestPlotMult": 3.48
-    },
-    {
-      "key": "astra63",
-      "model": "GPT-6.3 Astra",
-      "short": "GPT-6.3 Astra",
-      "lab": "openai",
-      "date": "2026-12-11",
-      "grade": 77.1,
-      "finalElo": 319,
-      "finalMult": 5.9,
-      "plotMult": 5.9,
-      "bestElo": 340,
-      "bestMult": 6.89,
-      "bestPlotMult": 6.89
     }
   ]
 }

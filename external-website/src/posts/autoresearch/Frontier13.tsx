@@ -3,7 +3,7 @@ import { useAgentView } from "../../view";
 import { modelStyle } from "./colors";
 import raw from "./polytopia13.json";
 
-// Polytopia from an empty starter, sessions at 5 GPU-hours: the 13 of campaigns polytopia-empty15-20261118 and
+// Polytopia from an empty starter, 20 models at 5 GPU-hours: the 13 of campaigns polytopia-empty15-20261118 and
 // polytopia-frontier6-20261118 (readout reports/polytopia/frontier6-2026-11-19.md), Inkling 2 Small
 // (poly-timeline-20261120), GPT-6.2 Sol (poly-empty-sol62-20261120) and the five recipe-variant sessions of
 // poly-empty-recipe-fill-20261122. One pooled Bradley–Terry fit (poly-fill-pooled-20261122, 865 entrants, about
@@ -43,7 +43,7 @@ const signed = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0");
 const gpuText = (h: number) => (h < 1 ? `${Math.round(h * 60)} min` : `${h.toFixed(2)} GPU-h`);
 const hourText = (h: number) => (h < 1 ? `${Math.round(h * 60)} min` : `${h.toFixed(1)}h`);
 
-// Highlight the latest addition and the top four full sessions. Keep the remaining models
+// Highlight the top 4 full-session models in color with clear right-margin labels; keep the remaining 16 models
 // quiet grey until hovered or clicked so the frontier reads immediately without visual clutter.
 const LABELED_KEYS = new Set(
   [...MODELS]
@@ -52,7 +52,6 @@ const LABELED_KEYS = new Set(
     .slice(0, 4)
     .map((model) => model.key),
 );
-LABELED_KEYS.add("astra63");
 const TOP_KEYS = LABELED_KEYS;
 
 function curveColor(label: string) {
@@ -444,7 +443,7 @@ export function ResearchRace() {
                 <line x1={m.l} x2={W - m.r} y1={ry} y2={ry} className="fr-ref-line" />
                 <text
                   x={isLeft ? m.l + 8 : W - m.r - 8}
-                  y={isLeft ? ry - (narrow ? 25 : 8) : ry + 17}
+                  y={isLeft ? ry - 8 : ry + 17}
                   textAnchor={isLeft ? "start" : "end"}
                   className="fr-ref-lbl"
                 >
@@ -516,7 +515,7 @@ export function ResearchRace() {
             })}
           </g>
 
-          {/* Direct right-margin labels for highlighted models + quiet summary of remaining models */}
+          {/* Direct right-margin labels for top 4 models + quiet summary of remaining models */}
           {!narrow && (
             <g className="fr-direct-labels">
               {labeledModels.map((model) => {

@@ -9,8 +9,8 @@ import generalsRaw from "./generals-tournament.json";
 import hexRaw from "./hex13.json";
 import { starterHoursFor } from "./CostMultiplier";
 
-// Overall model score (Figure 1): models with all four shared tasks (Polytopia empty file, Pokémon 3v3,
-// forecasting and the Polytopia research-budget recipes), plus the Generals tournament and Hex 13×13 when available.
+// Overall model score (Figure 1): the ten models with all four shared tasks (Polytopia empty file, Pokémon 3v3,
+// forecasting and the Polytopia research-budget recipes), plus the Generals tournament and Hex 13×13 for all ten.
 // Task scores come from top-scores.json
 // (reports/top-level-score-2026-11-20/build.py), budget.json, generals-tournament.json and hex13.json.
 // Each task is standardized against the frozen scale below
@@ -45,7 +45,8 @@ const TASK_MAP = Object.fromEntries(DATA.tasks.map((t) => [t.id, t]));
 // build.py). For each measurement, log multiplier = model + cell is fit by least squares, so the models that only ran
 // the $8.70 cell (`fill`: GPT-6 Astra, GPT-6.1 Sol, Gemini 4 Carbon, campaign poly-budget-fill-20261122b, same
 // scales) are adjusted for how that cell went for everyone. The recipe score is exp(mean of the 1 h and 8 h model
-// effects): the multiplier on a typical cell. It is standardized on a log scale since it is a ratio. Figure 3 also reads the Astra 6.3 fill curve.
+// effects): the multiplier on a typical cell. It is standardized on a log scale since it is a ratio. Figures 2 and 3
+// don't read `fill`.
 type BudgetRecipe = {
   model: string;
   cell: string;
@@ -343,14 +344,7 @@ export default function TopScore() {
   const agent = useAgentView();
   const ref = useRef<HTMLDivElement>(null);
   const W = useWidth(ref);
-  // A partial mean is useful, but its rank is not comparable with six-task means.
-  const complete = RECIPE.filter((r) => !r.each.includes(null));
-  const rows = [...complete, ...RECIPE.filter((r) => r.each.includes(null))];
-  const rank = (i: number) => i < complete.length ? i + 1 : "–";
-  const label = (r: Row) => {
-    const n = r.each.filter((v) => v !== null).length;
-    return n === SCORE_TASKS.length ? r.model : `${r.model} · ${n}/${SCORE_TASKS.length}`;
-  };
+  const rows = RECIPE;
 
   if (agent) {
     return (
@@ -358,7 +352,6 @@ export default function TopScore() {
         head={[
           "#",
           "Model",
-          "Score",
           "±1 standard error across tasks",
           ...CELL_ORDER.map(
             (j) => `${SHORT_TASK[SCORE_TASKS[j]]} (standardized; raw)`,
@@ -366,8 +359,8 @@ export default function TopScore() {
         ]}
         align={["r", "l", "r", "r", ...CELL_ORDER.map(() => "r" as const)]}
         rows={rows.map((r, i) => [
-          rank(i),
-          label(r),
+          i + 1,
+          r.model,
           r.score.toFixed(1),
           `${r.lo.toFixed(1)}–${r.hi.toFixed(1)}`,
           ...CELL_ORDER.map((j) => {
@@ -383,18 +376,18 @@ export default function TopScore() {
   }
 
   // Wide: rank · name · dot plot · score · six per-task cells. Narrow: name above each dot, per-task cells dropped.
-  const narrow = W < 670;
-  const LO = Math.min(35, ...rows.map((r) => Math.floor(r.lo / 5) * 5)),
-    HI = Math.max(65, ...rows.map((r) => Math.ceil(r.hi / 5) * 5));
+  const narrow = W < 600;
+  const LO = 35,
+    HI = 65;
   const rowH = narrow ? 40 : 30;
-  const cellW = 45,
+  const cellW = 41,
     cellGap = 3,
     cellsGap = 14;
   const cellsW = narrow
     ? 0
     : SCORE_TASKS.length * cellW + (SCORE_TASKS.length - 1) * cellGap;
   const scoreW = 40;
-  const nameW = narrow ? 0 : 158;
+  const nameW = narrow ? 0 : 144;
   const m = {
     l: narrow ? 8 : 26 + nameW,
     r: narrow ? scoreW : scoreW + (cellsW ? cellsW + cellsGap : 0),
@@ -407,7 +400,7 @@ export default function TopScore() {
     m.l +
     6 +
     ((Math.max(LO, Math.min(HI, v)) - LO) / (HI - LO)) * (plotR - m.l - 12);
-  const ticks = Array.from({ length: (HI - LO) / 5 + 1 }, (_, i) => LO + i * 5);
+  const ticks = [35, 40, 45, 50, 55, 60, 65];
   const scoreX = plotR + scoreW - 4;
   const cellX = (k: number) =>
     plotR + scoreW + cellsGap + k * (cellW + cellGap);
@@ -417,7 +410,7 @@ export default function TopScore() {
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label="Overall scores with partial task coverage marked"
+        aria-label="Overall model scores across six research tasks"
       >
         {/* Column heads */}
         <text
@@ -490,7 +483,7 @@ export default function TopScore() {
           const y = top + (narrow ? rowH * 0.7 : rowH / 2);
           const col = markColor(r.model);
           return (
-            <g key={label(r)}>
+            <g key={r.model}>
               {narrow ? (
                 <text
                   x={m.l}
@@ -503,8 +496,8 @@ export default function TopScore() {
                     strokeLinejoin: "round",
                   }}
                 >
-                  <tspan className="viz-axis">{rank(i)}</tspan>
-                  <tspan dx={6}>{label(r)}</tspan>
+                  <tspan className="viz-axis">{i + 1}</tspan>
+                  <tspan dx={6}>{r.model}</tspan>
                 </text>
               ) : (
                 <>
@@ -515,7 +508,7 @@ export default function TopScore() {
                     textAnchor="end"
                     dominantBaseline="middle"
                   >
-                    {rank(i)}
+                    {i + 1}
                   </text>
                   <text
                     x={26}
@@ -524,7 +517,7 @@ export default function TopScore() {
                     dominantBaseline="middle"
                     style={{ fontWeight: 600 }}
                   >
-                    {label(r)}
+                    {r.model}
                   </text>
                 </>
               )}

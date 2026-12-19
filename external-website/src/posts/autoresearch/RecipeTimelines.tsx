@@ -4,7 +4,7 @@ import { Table } from "../shared/text";
 import { useWidth } from "./Frontier13";
 import raw from "./recipe-timelines.json";
 
-// Polytopia $8.70 (b3) recipe-research sessions including the new single-setting session.
+// Polytopia $8.70 (b3) recipe-research sessions for all seven models in the main budget campaign.
 // Each model had the same $8.70 GPU budget (~3 L40S hours), 7-hour wall clock, and up to 2 GPUs at once.
 // Derived by tools/build_recipe_timelines.py from each session's ledger.sqlite3, NOTES.md and budget.json.
 
@@ -94,8 +94,9 @@ export default function RecipeTimelines() {
   }
 
   const narrow = W < 540;
-  const T = Math.max(...SESSIONS.map((s) => s.wallH)) + 0.15;
-  const ticks = Array.from({ length: Math.floor(T) + 1 }, (_, i) => i);
+  // Tight x-axis: longest session is 4.41 h, so 4.5 h uses the full horizontal span cleanly.
+  const T = 4.5;
+  const ticks = [0, 1, 2, 3, 4];
 
   const runsW = 44;
   const eloW = 56;
@@ -138,7 +139,7 @@ export default function RecipeTimelines() {
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label="Polytopia $8.70 recipe research sessions across eight models, showing GPU run schedules, experiment counts, and 8-hour Elo"
+          aria-label="Polytopia $8.70 recipe research sessions across seven models, showing GPU run schedules, experiment counts, and 8-hour Elo"
           onClick={(e) => {
             if (e.target === e.currentTarget) setTip(null);
           }}

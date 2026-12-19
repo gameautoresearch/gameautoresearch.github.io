@@ -44,22 +44,17 @@ export default function AutoresearchPost() {
         Overall Ranking
       </h2>
       <p>
-        Ten models completed six tasks covering two variants of Polytopia,
-        Pokémon Showdown, Generals, Hex and forecasting. We also tested{" "}
-        <strong>GPT-6.3 Astra</strong> on both Polytopia tasks, Pokémon and
-        forecasting. Its provisional score of <strong>60.2</strong> averages
-        those four tasks. We left it unranked because it has no Generals or
-        Hex result.
+        We evaluated ten models across six training tasks: Two variants of
+        Polytopia, Pokémon Showdown, Generals, Hex, as well as a task based on
+        forecasting the success of a training recipe without running it.
       </p>
       <Figure
         n={1}
         wide
         caption={
           <>
-            Each score averages normalized task results. Whiskers show ±1
-            standard error across tasks. The 4/6 row includes one Pokémon
-            attempt and 181 forecast outcomes. The ranked models have 289
-            forecast outcomes each.
+            Overall model scores on six tasks with normalized scores, ±1
+            standard error across tasks.
           </>
         }
       >
@@ -118,19 +113,19 @@ export default function AutoresearchPost() {
         wide
         caption={
           <>
-            Best Polytopia checkpoint so far, starting from an empty file with
-            a budget of five GPU-hours. Win rates against the 15-minute
-            baseline are estimated from tournament Elo.
+            5-hour autoresearch session on a 15-minute Polytopia training recipe
+            from an empty file. Measured via win rate against the 15-minute
+            trained baseline recipe.
           </>
         }
       >
         <ResearchRace />
       </Figure>
       <p>
-        GPT-6.3 Astra reached the highest checkpoint rating in the chart
-        after about two GPU-hours. Its best network scored +340 Elo against
-        the 15-minute baseline, ahead of GPT-6.2 Sol at +292. Retraining
-        Astra&rsquo;s submitted recipe from scratch produced a +319 Elo network.
+        Over a single five-hour session, the strongest agents iterated
+        relentlessly&mdash;GPT-6.2 Sol and GPT-6 Astra each trained over two
+        dozen networks. Their best 15-minute-trained networks beat a reference
+        model that was trained for more than twice as long (36 minutes).
       </p>
 
       <h2 className="ar-config ar-c2" id="efficiency">
@@ -155,9 +150,7 @@ export default function AutoresearchPost() {
           <>
             Compute multiplier of researched Polytopia recipes relative to the
             unmodified starter (1×), with research spend included on the left
-            and training compute only on the right. GPT-6.3 Astra had one
-            research setting ($8.70). For models with multiple settings, the
-            right panel shows their best geometric mean over hours 6, 7 and 8.
+            and training compute only on the right.
           </>
         }
       >
@@ -191,18 +184,17 @@ export default function AutoresearchPost() {
         <NeonDiscipline />
       </Figure>
       <p>
-        Neon ran many short experiments. GPT-6.3 Astra ran two longer
-        experiments and spent $5.60 of its $8.70 budget. Its recipe beat the
-        starter after one hour of training but fell behind by hour eight.
-        Context errors interrupted both of Astra&rsquo;s Polytopia sessions,
-        so we retrained the last recipe it submitted in each.
+        Comparing the seven models side by side under the same Polytopia
+        research budget makes this gap in experimental style clear. Most agents
+        ran a handful of long runs and blew their budget. Neon allocated many
+        fast, cheap probes&mdash;testing far more hypotheses.
       </p>
       <Figure
         n={5}
         wide
         caption={
           <>
-            How eight models in the $8.70 Polytopia recipe task spent their
+            How all seven models in the $8.70 Polytopia recipe task spent their
             budget. Right columns show completed GPU training runs and 8-hour
             retrain Elo.
           </>
@@ -248,23 +240,23 @@ export default function AutoresearchPost() {
       </h3>
       <p>
         Evaluating agents on full RL sessions is expensive, so we wanted a
-        cheaper signal. Could a model predict which
-        experiment would pay off? We showed each forecaster the recipe and
-        prior results available before each historical run began. We
+        cheaper signal. Forecasting is a valuable skill predicting which
+        experiment will pay off before buying compute&mdash;. We took historical
+        research runs and rolled back time to show models only evidence
+        available before a run launched: training recipe and prior results. We
         found that these forecasting tasks tracked which models performed best
         in full training runs, without using GPU time.
       </p>
       <p>
-        GPT-6.3 Astra and GPT-6.2 Astra scored almost identically on these
-        181 forecasts (0.409 and 0.411). A simple regression using run length
-        and practice history scored {pokeSkill.rule.toFixed(3)}.
+        Only {pokeSkill.above.join(" and ")} reliably beat a simple regression
+        on run length and practice history.
       </p>
       <Figure
         n={6}
         caption={
           <>
             Forecast skill across {pokeSkill.items} Pokémon runs (0 = blind
-            guess, 1 = perfect). Whiskers show 90% bootstrap intervals.
+            guess, 1 = perfect) compared with a simple baseline.
           </>
         }
       >
@@ -282,8 +274,6 @@ export default function AutoresearchPost() {
         of our basic PPO starter recipe. Starting in the fall, newer models
         crossed a clear threshold and began training policies that beat the
         starter on the same or much lower compute budget.
-        In December, GPT-6.3 Astra raised the best estimated training
-        multiplier from 4.9× to 6.9×.
       </p>
       <Figure
         n={7}
@@ -291,7 +281,7 @@ export default function AutoresearchPost() {
         caption={
           <>
             Compute multiplier of each model&rsquo;s best in-session network, by
-            release date (February&ndash;December 2026). Higher means more
+            release date (February&ndash;November 2026). Higher means more
             compute-efficient for the same strength.
           </>
         }
