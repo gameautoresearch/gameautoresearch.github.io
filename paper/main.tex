@@ -35,6 +35,10 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,patterns,calc}
 \usepackage[hidelinks,colorlinks=true,linkcolor=accentBlue,citecolor=accentBlue,urlcolor=accentBlue]{hyperref}
+\hypersetup{
+  pdfauthor={Kaiwen (Kevin) Zhang and Max Bittker},
+  pdftitle={Game Autoresearch Bench: Can AI Agents Train Strong Game Bots on a Budget?}
+}
 
 % Generous float parameters so tables and figures stay near their text references
 \renewcommand{\topfraction}{0.90}
@@ -80,7 +84,7 @@
 \fancyhf{}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{ruleGrey}\leaders\hrule height \headrulewidth\hfill}}
-\fancyhead[L]{\footnotesize\sffamily\color{inkMuted} VibeResearch Bench}
+\fancyhead[L]{\footnotesize\sffamily\color{inkMuted} Game Autoresearch Bench}
 \fancyhead[R]{\footnotesize\sffamily\color{inkMuted} Zhang \& Bittker}
 \fancyfoot[C]{\footnotesize\sffamily\color{inkMuted}\thepage}
 
@@ -106,17 +110,19 @@
 % --- Preprint-style Title Block ---
 \begin{center}
   \rule{\linewidth}{1.6pt}\\[10pt]
-  {\LARGE\bfseries\sffamily VibeResearch Bench:\\[3pt]
+  {\LARGE\bfseries\sffamily Game Autoresearch Bench:\\[3pt]
   Can AI Agents Train Strong Game Bots on a Budget?\par}
   \vspace{8pt}
   \rule{\linewidth}{0.5pt}\\[12pt]
-  {\normalsize\bfseries
-    \href{https://x.com/kzdagoof}{Kevin Zhang} \qquad
-    \href{https://x.com/maxbittker}{Max Bittker}
-  }\\[5pt]
+  \begin{tabular}{@{}c@{\hspace{3em}}c@{}}
+    \textbf{\href{https://x.com/kzdagoof}{Kaiwen (Kevin) Zhang}} &
+    \textbf{\href{https://x.com/maxbittker}{Max Bittker}} \\[2pt]
+    \small\href{mailto:zkw917@gmail.com}{zkw917@gmail.com} &
+    \small\href{mailto:maxbittker@gmail.com}{maxbittker@gmail.com}
+  \end{tabular}\\[5pt]
   {\small\color{inkMuted}
-    November 19, 2026 \quad$\cdot$\quad
-    Interactive results, replays, and code: \url{https://gameautoresearch.github.io/}
+    Revised December 21, 2026 \quad$\cdot$\quad
+    \href{https://github.com/gameautoresearch/gameautoresearch.github.io}{Project repository on GitHub}
   }
 \end{center}
 \vspace{6pt}
@@ -124,7 +130,7 @@
 % --- Abstract ---
 \begin{abstract}
 \noindent
-AI agents have demonstrated superhuman proficiency at writing deterministic software, yet machine learning research poses fundamentally different challenges: allocating finite compute budgets, designing informative experiments, and reasoning under noisy training signals. We introduce \textbf{VibeResearch Bench}, a benchmark evaluating how effectively frontier AI agents can autonomously train efficient domain-specific reinforcement learning (RL) policies on a fixed GPU budget across three strategic game environments: \pokemon{} 3v3, \textit{The Battle of Polytopia}, and \textit{Generals.io}. Across five benchmark tasks---including training from an empty file, improving a working RL starter under varying dollar budgets, engineering faster simulators, forecasting run outcomes prior to spending compute, and competing in a 20-network tournament---we evaluate ten frontier models using a unified agent harness on NVIDIA L40S GPUs. We observe wide separation in research taste, compute efficiency, and final policy strength. \textbf{Gemini 4 Neon} ranks first overall ($58.5 \pm 1.2$ on a standardized 50-mean, 10-SD scale), followed by \textbf{Claude Fable 5.2} ($55.9 \pm 2.3$) and \textbf{Gemini 4 Carbon} ($54.1 \pm 3.4$). While most researched training recipes fail to recoup their research spend within 8~hours of downstream training, standout sessions achieve dramatic returns: a single \$8.58 Polytopia session by Gemini 4 Neon trains an 8-hour policy matching roughly 108~hours (\$313) of baseline starter training---about \mult{10} less total compute (and \mult{12.8} training-only efficiency). Case studies reveal that stronger research agents run disciplined, short A/B experiments, rebuild slow Python simulators in batched JAX (achieving up to \mult{25} throughput gains), and outperform regression baselines when forecasting run outcomes before launch. Finally, evaluating 30 models released between February and November 2026 documents a rapid capability transition: models progressed from failing to beat random play in early 2026 to surpassing a tuned PPO baseline on the same compute budget by autumn 2026.
+AI agents have demonstrated superhuman proficiency at writing deterministic software, yet machine learning research poses fundamentally different challenges: allocating finite compute budgets, designing informative experiments, and reasoning under noisy training signals. We introduce \textbf{Game Autoresearch Bench}, a benchmark of how effectively frontier AI agents train reinforcement learning (RL) policies on fixed GPU budgets. We evaluate eleven models across six tasks in four games: \pokemon{} 3v3, \textit{The Battle of Polytopia}, \textit{Generals.io}, and $13\times13$ Hex. The tasks cover training from an empty scaffold, improving working starters, competing in a 21-network tournament, and forecasting training outcomes from pre-launch evidence. \textbf{GPT-6.3 Astra} ranks first overall at \mult{8.0} estimated training-compute advantage relative to the October 2026 frontier average across the five RL training tasks ($\pm 1$ cross-task geometric SE: \mult{4.2}--\mult{16}), followed by \textbf{Gemini 4 Neon} (\mult{2.2}), \textbf{Claude Fable 5.2} (\mult{1.9}), and \textbf{Gemini 4 Carbon} (\mult{1.6}), a roughly \mult{31} top-to-bottom compute gap over \textbf{Kimi K3.1 Pro} (\mult{0.3}). Most researched Polytopia recipes fail to recoup their research spend within 8~hours of downstream training. One \$8.58 Gemini 4 Neon session produced a recipe whose 8-hour policy matches an estimated 108~hours (\$313) of starter training, corresponding to about \mult{10} total compute efficiency and \mult{13} training-only efficiency. Case studies show how strong agents run short A/B experiments, improve simulator throughput by up to \mult{25}, and forecast outcomes more accurately than a regression baseline. Across 31 model releases from February to December 2026, estimated training-compute advantage across available RL tasks rose from \mult{0.1} or below through August to \mult{1.0} in September, \mult{2.2} in November, and \mult{8.0} in December.
 \end{abstract}
 
 % ===========================================================================
@@ -133,13 +139,13 @@ AI agents have demonstrated superhuman proficiency at writing deterministic soft
 
 Can AI agents train strong domain-specific models? AI coding agents have already demonstrated superhuman skills when writing deterministic code. However, machine learning research imposes a distinct set of demands: operating under limited compute, contending with stochastic and noisy training signals, deciding which hypotheses merit investment, and knowing when an experimental result is strong enough to justify committing the remainder of a budget.
 
-To study these capabilities systematically, we gave frontier AI models a fixed GPU budget and tasked them with training efficient neural networks to play complex strategy games: \pokemon{} (3v3 Random Battle), \textit{The Battle of Polytopia}, and \textit{Generals.io}. Within isolated workspaces, agents allocated their own compute, implemented architectural and algorithmic ideas, ran evaluations, and iterated to produce the strongest final policies. Across models, we observed substantial variation in research taste, experimental efficiency, and final policy strength.
+To study these capabilities systematically, we gave frontier AI models a fixed GPU budget and tasked them with training efficient neural networks to play \pokemon{} (3v3 Random Battle), \textit{The Battle of Polytopia}, \textit{Generals.io}, and $13\times13$ Hex. Within isolated workspaces, agents allocated their own compute, implemented architectural and algorithmic ideas, ran evaluations, and iterated to produce the strongest final policies. Across models, we observed substantial variation in research taste, experimental efficiency, and final policy strength.
 
-Just as ``vibe-coding'' has led to a proliferation of custom software, ``vibe-training'' promises new frontiers of specialized neural networks tailored to niche domains. Yet the practical efficiency of such agent-driven workflows depends critically on the agent's research judgment: carefully measuring progress, selecting high-leverage interventions, and allocating limited training runs. Throughout our evaluations, stronger agents consistently trained markedly stronger policies for smaller budgets. Table~\ref{tab:showcase} illustrates representative agent-trained policies across all three featured game domains, showing the diversity of architectures, throughput optimizations, and RL recipes discovered autonomously under modest L40S budgets.
+Just as ``vibe-coding'' has led to a proliferation of custom software, ``vibe-training'' promises new frontiers of specialized neural networks tailored to niche domains. Yet the practical efficiency of such agent-driven workflows depends critically on the agent's research judgment: carefully measuring progress, selecting high-leverage interventions, and allocating limited training runs. Throughout our evaluations, stronger agents consistently trained markedly stronger policies for smaller budgets. Table~\ref{tab:showcase} illustrates representative policies in \pokemon{}, Polytopia, and \textit{Generals.io}, showing the diversity of architectures, throughput optimizations, and RL recipes discovered autonomously under modest L40S budgets. Section~\ref{sec:hex} reports the Hex results.
 
 \begin{table}[htbp]
 \centering
-\caption{Representative RL policies autonomously trained by AI agents across the three featured game environments on NVIDIA L40S GPUs (\$2.903/GPU-hour). \pokemon{} 3v3 entries reflect fresh $\sim$55-minute final retrains; Polytopia entries reflect 2-hour recipe finals (plus GPT-6 Astra's refined policy and the 200M-sample baseline); Generals.io entries reflect the slow-simulator campaign (cumulative training GPU time and achieved simulation throughput).}
+\caption{Representative RL policies autonomously trained by AI agents on NVIDIA L40S GPUs (\$2.903/GPU-hour). \pokemon{} 3v3 entries reflect fresh $\sim$55-minute final retrains; Polytopia entries reflect 2-hour recipe finals (plus GPT-6 Astra's refined policy and the 200M-sample baseline); Generals.io entries reflect the slow-simulator campaign (cumulative training GPU time and achieved simulation throughput).}
 \label{tab:showcase}
 \scriptsize
 \renewcommand{\arraystretch}{1.10}
@@ -174,19 +180,19 @@ Just as ``vibe-coding'' has led to a proliferation of custom software, ``vibe-tr
 \section{Benchmark Design}
 \label{sec:design}
 
-We designed VibeResearch Bench so that agents must manage the research lifecycle like an autonomous ML researcher: deciding which ideas are worth testing, how long each experiment should run, and when a practice evaluation is convincing enough to justify betting the remaining compute budget. Every research session runs inside a uniform sandboxed workspace driven by Harbor's Terminus-2 harness, where each agent receives:
+We designed Game Autoresearch Bench so that agents must manage the research lifecycle like an autonomous ML researcher: deciding which ideas are worth testing, how long each experiment should run, and when a practice evaluation is convincing enough to justify betting the remaining compute budget. Every research session runs inside a uniform sandboxed workspace driven by Harbor's Terminus-2 harness, where each agent receives:
 
 \begin{itemize}
   \item \textbf{Compute on Modal.} A fixed GPU dollar or hour budget together with a command-line interface to launch training jobs on NVIDIA L40S workers (\$2.903/GPU-hour) and inspect logs. All allocated worker time---including compilation, simulation, training, checkpointing, and failed jobs---counts against the budget.
   \item \textbf{A game rulebook.} An offline reference describing the game rules, entity mechanics, legal actions, observation schemas, and exact scoring definitions.
   \item \textbf{A simulator.} Most tasks provide an optimized game simulator (e.g., JAX/GPU or native engines). In one Generals.io variant, agents instead receive an accurate but slow, single-threaded Python simulator that they are free to profile and rewrite.
-  \item \textbf{Editable training code and configurations.} Depending on the task, agents begin either from a deliberately minimal working PPO starter or from an empty training scaffold containing no learning code.
+  \item \textbf{Editable training code and configurations.} Depending on the task, agents begin from a working PPO or AlphaZero-style starter or from an empty training scaffold containing no learning code.
   \item \textbf{A practice evaluation suite.} Agents can evaluate intermediate checkpoints against fixed public practice opponents during their session to guide iteration and final submission selection. Official grading uses held-out private evaluation panels, seeds, or multi-agent tournaments.
 \end{itemize}
 
 \subsection{Submission Formats}
 
-Each benchmark task uses one of two submission formats, illustrated in Figure~\ref{fig:formats}:
+The policy-training tasks use one of two submission formats, illustrated in Figure~\ref{fig:formats}:
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
   \item \textbf{Submit a trained model (\texttt{network} variant).} The agent trains the final policy network itself and submits the serialized weights directly for evaluation. Exploratory tests and the final training run draw from the same compute budget, forcing an explicit exploration--exploitation trade-off.
   \item \textbf{Submit a training recipe (\texttt{recipe} variant).} The agent spends its entire research budget on diagnostic experiments and submits training code plus hyperparameters. The benchmark harness then executes a fresh retrain from scratch on a separate, fixed compute budget before grading.
@@ -320,71 +326,80 @@ Each benchmark task uses one of two submission formats, illustrated in Figure~\r
 \end{scope}
 
 \end{tikzpicture}
-\caption{The two submission formats used in VibeResearch Bench. \textbf{(a)}~In the trained-model format, exploratory tests and the final training run draw from one shared budget, and submitted weights are graded directly. \textbf{(b)}~In the training-recipe format, the agent devotes its entire research budget to experimentation and submits code that is retrained from scratch on a separate fixed compute allocation.}
+\caption{The two submission formats used in Game Autoresearch Bench. \textbf{(a)}~In the trained-model format, exploratory tests and the final training run draw from one shared budget, and submitted weights are graded directly. \textbf{(b)}~In the training-recipe format, the agent devotes its entire research budget to experimentation and submits code that is retrained from scratch on a separate fixed compute allocation.}
 \label{fig:formats}
 \end{figure}
 
 \subsection{Task Suite and Evaluation Protocol}
 \label{sec:tasks}
 
-We grade ten frontier models across five model-training tasks spanning three games and both submission formats:
+We grade eleven frontier models across six tasks spanning four games and both training submission formats:
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
   \item \textbf{Polytopia (empty file):} A 5-GPU-hour autoresearch session starting from an empty training scaffold to produce a 15-minute training recipe on $11{\times}11$ fog-of-war Bardur drylands maps (30-round horizon), evaluated via fresh 15-minute retrains and pooled Bradley--Terry Elo across 2.5~million games.
   \item \textbf{Polytopia (multi-budget recipes):} Improving a working PPO starter across five researched budget/time cells (\$2.90, \$8.70, \$23, and \$8.70 under 2\,h or 4\,h wall-clock limits), evaluated via both 1-hour (two-seed) and 8-hour fresh retrains measured in training-compute multipliers adjusted for cell difficulty (Appendix~\ref{app:scoring}).
   \item \textbf{\pokemon{} 3v3 (working starter):} Improving a working PPO starter for Gen~9 3v3 Random Battle (with switching and Terastallization), scored on a 0--100 scale against three independent retrains of the unmodified starter ($50 = \text{level}$).
-  \item \textbf{Forecasting training runs:} Predicting held-out outcomes of 181 anonymized \pokemon{} runs (35 final recipes and 146 intermediate training runs) using only pre-launch evidence (code, recipe configuration, and prior practice results), scored by relative forecast skill ($0 = \text{blind guess}$, $1 = \text{perfect}$).
-  \item \textbf{Generals.io (20-network tournament):} Training a policy from an empty starter with an editable slow simulator under a 3-L40S-hour research budget (trained-model format), ranked in a 20-network round-robin tournament (190 pairings, 48,640 games across 128 maps in both seats; Bradley--Terry Elo centered at 1000).
+  \item \textbf{Generals.io (21-network tournament):} Training a policy from an empty starter with an editable slow simulator under a 3-L40S-hour research budget (trained-model format), ranked in a 21-network round-robin tournament (210 pairings, 53,760 games across 128 maps in both seats; Bradley--Terry Elo centered at 1000).
+  \item \textbf{Hex ($13\times13$, working starter):} Improving an AlphaZero-style starter in 1.5 GPU-hours of research, followed by a fresh one-hour retrain. The evaluation uses a nine-opponent panel and reports Elo relative to MoHex with 50,000 simulations per move.
+  \item \textbf{Forecasting training runs:} Predicting held-out \pokemon{} training outcomes from pre-launch evidence (code, recipe configuration, and prior practice results). The leaderboard pools 289 outcomes across three groups. Section~\ref{sec:forecast} shows the 181-run analysis used in the blog's forecasting figure.
 \end{enumerate}
 
-To aggregate heterogeneous task units onto a single comparable scale without retroactive score drift as new models are evaluated, each task is standardized against frozen constants computed over the ten reference models: a score of $50$ equals the reference-group mean and $+10$ points correspond to $+1$ standard deviation (using log-multipliers for the Polytopia recipe ratio task; full constants are detailed in Appendix~\ref{app:scoring}). A model's overall score is the unweighted mean of its five standardized task scores, reported with $\pm 1$ standard error across tasks.
+Rather than combining heterogeneous game units via arbitrary z-scores, we express each of the five RL training tasks in \textbf{estimated training-compute advantage} relative to the October 2026 frontier average ($1\times$, defined as the geometric mean of the ten Sep--Nov 2026 reference models): the training-compute multiplier required for that average frontier recipe to match a given model's Elo (Appendix~\ref{app:scoring}). Both Polytopia tasks invert our directly measured 82-network starter compute curve; \pokemon{} 3v3, Generals.io, and Hex $13\times13$ convert Elo differences via empirical Elo-per-doubling slopes estimated from retained runs. A model's overall compute advantage is the geometric mean across the five RL training tasks, reported with $\pm 1$ cross-task geometric standard error. Forecasting does not train a policy or produce Elo, so it is evaluated separately in Section~\ref{sec:forecast}.
 
 % ===========================================================================
 \section{Overall Ranking and Empty-Starter Search}
 \label{sec:ranking}
 
-Figure~\ref{fig:overall} presents the overall leaderboard across all ten models that completed all five tasks, and Table~\ref{tab:leaderboard} reports both the standardized and raw per-task measurements. \textbf{Gemini 4 Neon} places first with an overall score of $58.5 \pm 1.2$, exhibiting both the highest mean and the lowest cross-task variance (scoring 55 or above on every task). \textbf{Claude Fable 5.2} ranks second ($55.9 \pm 2.3$), anchored by first-place tournament play in Generals.io (1385 Elo) and strong Polytopia recipe efficiency (\mult{1.21} cell-adjusted multiplier). \textbf{Gemini 4 Carbon} ($54.1 \pm 3.4$) places third, leading \pokemon{} 3v3 (76.6) and ranking near the top in forecasting (+0.358). Notably, \textbf{GPT-6.2 Astra} achieves the highest forecasting score (+0.372) and ranks second in \pokemon{} (75.4), but incurs a high cross-task standard error ($\pm 6.0$) due to an environment bug on Polytopia empty-starter (a script named \texttt{select.py} shadowed Python's standard-library module after 1.1 GPU-hours).
+Figure~\ref{fig:overall} ranks all eleven frontier models by estimated training-compute advantage across the five RL tasks, and Table~\ref{tab:leaderboard} reports both per-task multipliers and underlying raw metrics. \textbf{GPT-6.3 Astra} places first by a wide margin at \mult{8.0} (\mult{4.2}--\mult{16} $\pm 1$ SE), leading four of the five RL tasks---\pokemon{} 3v3 (81.7\%, \mult{33}), Hex $13\times13$ ($+197$ Elo, \mult{27}), Generals.io (1565 Elo, \mult{9.7}), and Polytopia empty ($+319$ Elo, \mult{4.5})---while trailing the reference average on Polytopia starter (\mult{0.9}). \textbf{Gemini 4 Neon} ranks second at \mult{2.2} (\mult{1.8}--\mult{2.6}), exceeding \mult{1} on every task, followed by \textbf{Claude Fable 5.2} at \mult{1.9} (\mult{1.6}--\mult{2.3}), also above \mult{1} on every task. \textbf{Gemini 4 Carbon} (\mult{1.6}), \textbf{GPT-6.2 Sol} (\mult{1.5}), and \textbf{GPT-6.2 Astra} (\mult{1.4}) form the next tier, followed by \textbf{GPT-6 Astra} (\mult{1.0}), \textbf{Claude Opus 5.5} (\mult{0.9}), and \textbf{GPT-6.1 Sol} (\mult{0.9}) near the $1\times$ reference average, while \textbf{DeepSeek V4.1 Flash} (\mult{0.3}) and \textbf{Kimi K3.1 Pro} (\mult{0.3}) trail by roughly \mult{23}--\mult{31} behind the leader. This tiering and the top two positions remain invariant across simultaneous conservative and aggressive bounds on all three slope-estimated games (Appendix~\ref{app:scoring}).
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig1_overall_ranking.pdf}
-  \caption{Overall model scores on five tasks using frozen standardized scores ($50 = \text{average of the ten reference models}$, $+10 = +1\text{ SD}$), with $\pm 1$ standard error whiskers across tasks. Right columns display each model's standardized score per task. All ten models have results on all five tasks, including the completed 20-network Generals.io tournament.}
+  \caption{Estimated training compute needed by the October 2026 frontier average ($1\times$) to match each model's Elo. The plot shows the geometric mean across five tasks on a log scale, with $\pm 1$ geometric standard error whiskers. The columns show each task's multiplier. For Polytopia, we estimated how long the starter would take to reach each Elo using 82 networks trained at different budgets. For the other games, we used the observed Elo gain per doubling of training compute (25.4 for \pokemon{}, 140 for Generals, and 164.4 for Hex).}
   \label{fig:overall}
 \end{figure}
 
 \begin{table}[htbp]
 \centering
-\caption{Complete benchmark leaderboard across the ten reference models. Overall scores average the five frozen standardized task scores ($\pm 1$ SE across tasks). Parentheses list raw task metrics: Polytopia empty private grade (0--100), Polytopia recipe cell-adjusted compute multiplier ($\times$), \pokemon{} 3v3 score vs.\ starter ($50 = \text{even}$), \pokemon{} relative forecast skill (0--1), and Generals.io 20-network tournament Elo (centered at 1000).}
+\caption{Five-task RL compute-advantage leaderboard for all eleven models ($1\times = \text{October 2026 frontier average per task}$, i.e., geometric mean of the ten Sep--Nov reference models; training compute only). Parentheses list raw metrics: Polytopia empty 15-min fresh-final Elo (pooled over 2.5M games, 15-min starter $= 0$), cell-adjusted Polytopia recipe multiplier vs.\ starter ($\times$), \pokemon{} 3v3 win \% vs.\ starter ($50\% = \text{even}$), Generals.io 21-network tournament Elo (centered at 1000), and Hex $13\times13$ panel Elo (MoHex-50k $= 0$). Forecasting skill is reported separately in Section~\ref{sec:forecast}.}
 \label{tab:leaderboard}
-\footnotesize
-\setlength{\tabcolsep}{3.6pt}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{@{}r l c ccccc@{}}
 \toprule
-\textbf{\#} & \textbf{Model} & \textbf{Overall ($\pm$SE)} & \textbf{Poly.\ empty} & \textbf{Poly.\ recipes} & \textbf{\pokemon{} 3v3} & \textbf{Forecasting} & \textbf{Generals} \\
+\textbf{\#} & \textbf{Model} & \textbf{Compute advantage ($\pm$1 SE)} & \textbf{Poly.\ empty} & \textbf{Poly.\ starter} & \textbf{\pokemon{} 3v3} & \textbf{Generals} & \textbf{Hex 13$\times$13} \\
 \midrule
-1  & \textbf{Gemini 4 Neon}     & \textbf{58.5 $\pm$ 1.2} & 59 (73.2) & 59 (1.13$\times$) & 58 (73.5) & 62 (+0.360) & 55 (1244) \\
-2  & Claude Fable 5.2           & 55.9 $\pm$ 2.3 & 55 (67.8) & 61 (1.21$\times$) & 52 (69.3) & 50 (+0.287) & \textbf{61 (1385)} \\
-3  & Gemini 4 Carbon            & 54.1 $\pm$ 3.4 & 49 (61.5) & 44 (0.80$\times$) & \textbf{62 (76.6)} & 62 (+0.358) & 54 (1233) \\
-4  & GPT-6.2 Sol                & 53.2 $\pm$ 2.8 & 58 (71.9) & 45 (0.81$\times$) & 56 (72.5) & 48 (+0.277) & 58 (1319) \\
-5  & GPT-6.2 Astra              & 52.1 $\pm$ 6.0 & 30 (39.8) & 50 (0.92$\times$) & 60 (75.4) & \textbf{64 (+0.372)} & 57 (1286) \\
-6  & GPT-6 Astra                & 49.8 $\pm$ 4.6 & \textbf{63 (77.4)} & 34 (0.63$\times$) & 50 (67.7) & 52 (+0.302) & 49 (1117) \\
-7  & Claude Opus 5.5            & 48.0 $\pm$ 3.4 & 46 (57.5) & 54 (1.02$\times$) & 44 (63.3) & 39 (+0.218) & 57 (1288) \\
-8  & GPT-6.1 Sol                & 47.9 $\pm$ 4.2 & 57 (70.7) & 34 (0.63$\times$) & 54 (70.8) & 51 (+0.292) & 43 (988)  \\
-9  & DeepSeek V4.1 Flash        & 40.5 $\pm$ 5.8 & 38 (48.2) & \textbf{63 (1.27$\times$)} & 31 (53.3) & 37 (+0.208) & 33 (762)  \\
-10 & Kimi K3.1 Pro              & 40.2 $\pm$ 4.5 & 45 (56.8) & 56 (1.05$\times$) & 34 (55.2) & 35 (+0.194) & 32 (728)  \\
+1  & \textbf{GPT-6.3 Astra}     & \textbf{8.0$\times$ (4.2--16)} & \textbf{4.5$\times$ ($+319$)} & 0.9$\times$ (0.8$\times$) & \textbf{33$\times$ (81.7\%)} & \textbf{9.7$\times$ (1565)} & \textbf{27$\times$ ($+197$)} \\
+2  & Gemini 4 Neon              & 2.2$\times$ (1.8--2.6) & 1.9$\times$ ($+186$) & 1.3$\times$ (1.1$\times$) & 3.4$\times$ (73.5\%) & 1.7$\times$ (1216) & 3.2$\times$ ($-312$) \\
+3  & Claude Fable 5.2           & 1.9$\times$ (1.6--2.3) & 1.9$\times$ ($+180$) & 1.4$\times$ (1.2$\times$) & 1.3$\times$ (69.3\%) & 3.4$\times$ (1353) & 2.3$\times$ ($-390$) \\
+4  & Gemini 4 Carbon            & 1.6$\times$ (1.0--2.5) & 0.8$\times$ ($-1$) & 0.5$\times$ (0.5$\times$) & 7.5$\times$ (76.6\%) & 1.6$\times$ (1204) & 2.2$\times$ ($-405$) \\
+5  & GPT-6.2 Sol                & 1.5$\times$ (1.1--2.0) & 2.1$\times$ ($+197$) & 0.9$\times$ (0.8$\times$) & 2.7$\times$ (72.5\%) & 2.5$\times$ (1293) & 0.6$\times$ ($-692$) \\
+6  & GPT-6.2 Astra              & 1.4$\times$ (0.8--2.3) & 0.3$\times$ ($-284$) & 1.0$\times$ (0.9$\times$) & 5.5$\times$ (75.4\%) & 2.1$\times$ (1259) & 1.6$\times$ ($-481$) \\
+7  & GPT-6 Astra                & 1.0$\times$ (0.8--1.2) & 2.3$\times$ ($+217$) & 0.7$\times$ (0.6$\times$) & 0.9$\times$ (67.7\%) & 0.9$\times$ (1089) & 0.6$\times$ ($-719$) \\
+8  & Claude Opus 5.5            & 0.9$\times$ (0.7--1.2) & 0.8$\times$ ($+18$) & 1.2$\times$ (1.0$\times$) & 0.4$\times$ (63.3\%) & 2.1$\times$ (1259) & 0.9$\times$ ($-601$) \\
+9  & GPT-6.1 Sol                & 0.9$\times$ (0.7--1.2) & 1.5$\times$ ($+145$) & 0.7$\times$ (0.6$\times$) & 1.8$\times$ (70.8\%) & 0.5$\times$ (961) & 0.6$\times$ ($-727$) \\
+10 & DeepSeek V4.1 Flash        & 0.3$\times$ (0.2--0.7) & 0.3$\times$ ($-213$) & \textbf{1.5$\times$ (1.3$\times$)} & $<$0.1$\times$ (53.3\%) & 0.2$\times$ (734) & 1.3$\times$ ($-520$) \\
+11 & Kimi K3.1 Pro              & 0.3$\times$ (0.2--0.4) & 0.7$\times$ ($-35$) & 1.2$\times$ (1.1$\times$) & $<$0.1$\times$ (55.2\%) & 0.1$\times$ (700) & 0.2$\times$ ($-1028$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\subsection{Improving a Working Hex Starter}
+\label{sec:hex}
+
+Agents started from a working AlphaZero-style recipe for $13\times13$ Hex without the swap rule. Each submitted recipe was retrained from scratch for one hour. The resulting policy played 64 held-out openings in both seats against nine opponents, for 1,152 games per policy. The panel includes random play, shortest-path heuristics, and MoHex at several search budgets. Panel Elo is anchored at 0 for MoHex with 50,000 simulations per move.
+
+\textbf{GPT-6.3 Astra} led the eleven-model field at $+197$ Elo, winning 79.7\% of its games against the MoHex-50k anchor. \textbf{Gemini 4 Neon} followed at $-312$ Elo (13.3\% against the anchor), ahead of Claude Fable 5.2 at $-390$ and Gemini 4 Carbon at $-405$. The Carbon entry uses the Hex rerun following a fix to the model gateway. The \href{https://gameautoresearch.github.io/trajectories}{public trajectory viewer} includes the Hex research sessions.
+
 \subsection{Iterating from an Empty File: The 5-Hour Polytopia Race}
 
-To inspect how agents search over training time when no RL code is supplied in advance, Figure~\ref{fig:race} plots the best 15-minute network discovered as a function of cumulative GPU-hours spent across 20 evaluated models in the empty-starter Polytopia task (one pooled Bradley--Terry fit over 2,499,920 games and 865 checkpoints).
+To inspect how agents search over training time when no RL code is supplied in advance, Figure~\ref{fig:race} plots the best 15-minute network discovered as a function of cumulative GPU-hours spent across 21 evaluated models in the empty-starter Polytopia task (one pooled Bradley--Terry fit over 2.5~million games and 865 checkpoints).
 
-Over their 5~GPU-hours, \textbf{GPT-6.2 Sol} trained 28 networks and \textbf{GPT-6 Astra} trained 25---roughly one experiment every 12~minutes. Both agents' best in-session networks ($+292$ and $+283$ Elo, corresponding to 84\% win rate against the 15-minute PPO baseline) edged out our tuned starter trained for 200~million samples (36~minutes, $+244$ Elo, 80\% win rate). When retrained freshly from scratch for 15~minutes, GPT-6 Astra's submitted recipe ranked first among all submissions ($+217$ Elo, 78\% win rate), followed by GPT-6.2 Sol ($+197$ Elo, 76\%) and Gemini 4 Neon ($+186$ Elo, 74\%), all remaining slightly below the 36-minute tuned starter on a fresh 15-minute run. Meanwhile, eight weaker or early-halted models clustered below a 10\% win rate against the 15-minute baseline, illustrating a sharp bifurcation between agents that successfully bootstrap self-play RL from scratch and those that stall.
+\textbf{GPT-6.3 Astra} reached the highest in-session checkpoint rating after roughly two GPU-hours ($+340$ Elo, 88\% win rate against the 15-minute PPO baseline) before context errors interrupted its session at 2.37~GPU-hours, finishing ahead of \textbf{GPT-6.2 Sol} ($+292$ Elo, 84\%, 28 networks) and \textbf{GPT-6 Astra} ($+283$ Elo, 84\%, 25 networks)---all three edging out our tuned starter trained for 200~million samples (36~minutes, $+244$ Elo, 80\% win rate). When submitted recipes were retrained freshly from scratch for 15~minutes, GPT-6.3 Astra again ranked first ($+319$ Elo, 86\% win rate), ahead of GPT-6 Astra ($+217$ Elo, 78\%), GPT-6.2 Sol ($+197$ Elo, 76\%), and Gemini 4 Neon ($+186$ Elo, 74\%). Meanwhile, eight weaker or early-halted models clustered below a 10\% win rate against the 15-minute baseline, illustrating a sharp bifurcation between agents that successfully bootstrap self-play RL from scratch and those that stall.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig2_polytopia_race.pdf}
-  \caption{Five-hour autoresearch session on a 15-minute Polytopia training recipe starting from an empty file across 20 models (pooled Bradley--Terry fit over 2.5~million games). Curves track the running-best in-session network win rate against the 15-minute PPO baseline ($50\% = \text{even}$). Twelve models exceeding 10\% win rate and running for at least 3~GPU-hours are colored and labeled directly; eight remaining models are shown in grey.}
+  \caption{Five-hour autoresearch session on a 15-minute Polytopia training recipe starting from an empty file across 21 models (pooled Bradley--Terry fit over 2.5~million games). Curves track the running-best in-session network win rate against the 15-minute PPO baseline ($50\% = \text{even}$). Thirteen models are colored and labeled directly (twelve exceeding 10\% win rate and running for at least 3~GPU-hours, plus GPT-6.3 Astra, which stopped early at 2.37~GPU-hours after context errors); eight remaining models are shown in grey.}
   \label{fig:race}
 \end{figure}
 
@@ -392,7 +407,7 @@ Over their 5~GPU-hours, \textbf{GPT-6.2 Sol} trained 28 networks and \textbf{GPT
 \section{Can Agents Save Money by Spending More on Research?}
 \label{sec:efficiency}
 
-A central economic question for automated ML research is whether tokens and GPU hours invested in improving a training recipe pay back during downstream model training. To measure this payoff, we evaluate 42 Polytopia recipe sessions (7 models $\times$ 6 budget/time cells, from zero-shot up to \$23) in which agents improved the working PPO starter. Each submitted recipe is retrained from scratch for 8~hours on one NVIDIA L40S, with intermediate checkpoints evaluated against a monotone starter compute curve spanning 0.5 to 64~hours (extended beyond 64~hours with a fitted power law; Appendix~\ref{app:multiplier}).
+A central economic question for automated ML research is whether tokens and GPU hours invested in improving a training recipe pay back during downstream model training. To measure this payoff, we evaluate 43 Polytopia recipe sessions (7 models $\times$ 6 budget/time cells, from zero-shot up to \$23, plus GPT-6.3 Astra in a single \$8.70 setting) in which agents improved the working PPO starter. Each submitted recipe is retrained from scratch for 8~hours on one NVIDIA L40S, with intermediate checkpoints evaluated against a monotone starter compute curve spanning 0.5 to 64~hours (extended beyond 64~hours with a fitted power law; Appendix~\ref{app:multiplier}).
 
 We quantify recipe efficiency via its \textbf{compute multiplier}: how much \textit{less} compute a recipe requires to train a network as strong as one produced by the unmodified starter recipe. We report two variants:
 \begin{itemize}
@@ -400,12 +415,12 @@ We quantify recipe efficiency via its \textbf{compute multiplier}: how much \tex
   \item \textbf{Training-only compute multiplier:} $\text{Starter hours to reach Elo}(t) \;/\; t$, measuring algorithmic efficiency independent of upfront research spend (summarized per model as the 6--8\,h geometric mean of its best recipe).
 \end{itemize}
 
-Figure~\ref{fig:costmult} displays both metrics across all 38 valid recipes (4 sessions crashed in training). Most runs do not recoup their upfront research investment within 8~hours of downstream training: only 9 of 38 recipes cross \mult{1} in total compute (and 16 of 38 exceed \mult{1} in training-only compute). However, the strongest sessions pay back dramatically. \textbf{Gemini 4 Neon}'s \$8.58 session trains in 8~hours a 416-Elo policy that the starter recipe would require approximately 108~hours (\$313, extrapolated past the 64-hour starter) to match---needing \textbf{about \mult{10} less total compute} (\mult{9.85} research-included; \mult{12.8} training-only 6--8\,h geometric mean). The runner-up, a \textbf{GPT-6.2 Astra} run that spent \$8.67 on research under a 2-hour wall-clock cap, reaches \mult{1.7} total compute savings (\mult{2.0} training-only) after 8~hours of training.
+Figure~\ref{fig:costmult} displays both metrics across all 39 valid recipes (4 sessions crashed in training). Most runs do not recoup their upfront research investment within 8~hours of downstream training: only 9 of 39 recipes cross \mult{1} in total compute (and 16 of 39 exceed \mult{1} in training-only compute). However, the strongest sessions pay back dramatically. \textbf{Gemini 4 Neon}'s \$8.58 session trains in 8~hours a 416-Elo policy that the starter recipe would require approximately 108~hours (\$313, extrapolated past the 64-hour starter) to match---needing \textbf{about \mult{10} less total compute} (\mult{9.9} research-included; \mult{13} training-only 6--8\,h geometric mean). The runner-up, a \textbf{GPT-6.2 Astra} run that spent \$8.67 on research under a 2-hour wall-clock cap, reaches roughly \mult{2} total compute savings (\mult{2} training-only) after 8~hours of training. By contrast, \textbf{GPT-6.3 Astra}'s single \$8.70 session (spending \$5.60 before context errors) trailed the starter over hours 6--8 (\mult{0.8} training-only, \mult{0.6} total at 8~hours).
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig3_cost_multiplier.pdf}
-  \caption{Compute efficiency of researched Polytopia training recipes relative to the unmodified PPO starter (\mult{1}). \textbf{(a)}~Total compute multiplier (research GPU spend plus downstream training cost at \$2.903/h) across all 38 valid recipe curves; open circles mark points extrapolated beyond the starter's 64-hour run. \textbf{(b)}~Training-only compute multiplier (geometric mean over 6, 7, and 8~hours) for each model's best recipe.}
+  \caption{Compute efficiency of researched Polytopia training recipes relative to the unmodified PPO starter (\mult{1}). \textbf{(a)}~Total compute multiplier (research GPU spend plus downstream training cost at \$2.903/h) across all 39 valid recipe curves; open circles mark points extrapolated beyond the starter's 64-hour run. \textbf{(b)}~Training-only compute multiplier (geometric mean over 6, 7, and 8~hours) for each model's best recipe; GPT-6.3 Astra had one research setting (\$8.70).}
   \label{fig:costmult}
 \end{figure}
 
@@ -682,12 +697,12 @@ Gemini 4 Neon's \$8.58 Polytopia session---the same session that produced the 41
 \end{tabularx}
 \end{table}
 
-Other models spent the exact same \$8.70 Polytopia budget (two parallel L40S slots, 7-hour wall-clock limit) in strikingly different ways, as shown in Figure~\ref{fig:timelines}. Where Gemini 4 Neon executed 11 GPU runs across 4.4~hours---short diagnostic probes (5--13~minutes) followed by a 1-hour validation---GPT-6.2 Astra, GPT-6.2 Sol, and Kimi K3.1 Pro each committed their entire budget to three $\sim$1-hour runs and finished in roughly two hours. Claude Fable 5.2, Claude Opus 5.5, and DeepSeek V4.1 Flash sat in between with 4--6 runs of 22--60~minutes. Notably, two models (Kimi K3.1 Pro at 288 Elo and Claude Fable 5.2 at 283 Elo) finished slightly below the zero-research unmodified starter (290 Elo) after 8~hours of retraining.
+Other models spent the exact same \$8.70 Polytopia budget (two parallel L40S slots, 7-hour wall-clock limit) in strikingly different ways, as shown in Figure~\ref{fig:timelines}. Where Gemini 4 Neon executed 11 GPU runs across 4.4~hours---short diagnostic probes (5--13~minutes) followed by a 1-hour validation---GPT-6.2 Astra, GPT-6.2 Sol, and Kimi K3.1 Pro each committed their entire budget to three $\sim$1-hour runs and finished in roughly two hours, while GPT-6.3 Astra ran two $\sim$1-hour runs (\$5.60 spent) before context errors interrupted its session. Claude Fable 5.2, Claude Opus 5.5, and DeepSeek V4.1 Flash sat in between with 4--6 runs of 22--60~minutes. Notably, three models (Kimi K3.1 Pro at 288 Elo, Claude Fable 5.2 at 283 Elo, and GPT-6.3 Astra at 246 Elo, whose recipe beat the starter at 1~hour before falling behind by hour~8) finished below the zero-research unmodified starter (290 Elo) after 8~hours of retraining.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig4_recipe_timelines.pdf}
-  \caption{Budget utilization across all seven models in the \$8.70 Polytopia recipe task (7-hour wall-clock limit, up to two parallel L40S GPUs). Bar shade indicates GPU run duration (short $<20$\,m to long $\ge 45$\,m); yellow bars indicate paid CPU debugging jobs and grey bars indicate free CPU practice evaluations. Right columns list completed GPU runs and 8-hour fresh-retrain Elo alongside the zero-experiment starter reference (290 Elo).}
+  \caption{Budget utilization across eight models in the \$8.70 Polytopia recipe task (7-hour wall-clock limit, up to two parallel L40S GPUs). Bar shade indicates GPU run duration (short $<20$\,m to long $\ge 45$\,m); yellow bars indicate paid CPU debugging jobs and grey bars indicate free CPU practice evaluations. Right columns list completed GPU runs and 8-hour fresh-retrain Elo alongside the zero-experiment starter reference (290 Elo).}
   \label{fig:timelines}
 \end{figure}
 
@@ -718,14 +733,14 @@ Kimi K3.1 Pro            & Kept supplied Python sim ($\sim$5M ticks) & $\sim$630
 \subsection{Forecasting: Predicting Which Run Will Win}
 \label{sec:forecast}
 
-Forecasting offers an inexpensive microcosm of research taste: accurately predicting whether an experiment will succeed \textit{before} purchasing GPU compute. We sampled historical \pokemon{} research sessions and presented forecasting agents only with evidence available at the moment each run launched---such as the modified training recipe, code diff, and results from earlier runs in that session.
+Forecasting tests whether an agent can predict an experiment's outcome before spending GPU compute. We sampled historical \pokemon{} research sessions and showed agents only evidence available at launch, including the modified training recipe, code diff, and results from previous runs in that session. The overall leaderboard pools 289 outcomes: 35 final retrains, 146 intermediate runs from the first group of research sessions, and 108 from a follow-up group scored on a new seed bank. We calculate relative skill within each group and average the group scores by item count.
 
-Across 181 anonymized \pokemon{} runs (35 final recipes plus 146 intermediate training runs) cut off at launch, Figure~\ref{fig:forecast} compares 14 models' relative forecast skill (ordering, spacing, and p10--p90 calibration once overall level is aligned; $0 = \text{blind guess}$, $1 = \text{perfect}$) against a simple ridge-regression curve fit on run length and prior practice history ($+0.29$). Only \textbf{GPT-6.2 Astra} ($+0.41$, 90\% CI $[+0.33, +0.49]$) and \textbf{Gemini 4 Neon} ($+0.38$, 90\% CI $[+0.27, +0.48]$) reliably beat this simple statistical baseline (90\% paired session-bootstrap confidence interval wholly above zero). Most frontier models are statistically indistinguishable from the regression baseline, and two models (GLM-5.3 at $+0.20$ and Kimi K3.1 Pro at $+0.19$) perform reliably worse.
+Figure~\ref{fig:forecast} shows the separate 181-run analysis used in the blog (35 finals and 146 intermediate runs). It compares 15 models' relative forecast skill (ordering, spacing, and p10--p90 calibration once overall level is aligned; $0 = \text{blind guess}$, $1 = \text{perfect}$) against a ridge regression on run length and prior practice history ($+0.29$). Only \textbf{GPT-6.2 Astra} ($+0.411$, 90\% CI $[+0.33, +0.49]$), \textbf{GPT-6.3 Astra} ($+0.409$, 90\% CI $[+0.35, +0.47]$), and \textbf{Gemini 4 Neon} ($+0.375$, 90\% CI $[+0.27, +0.48]$) reliably beat this baseline, with paired 90\% session-bootstrap intervals for the difference wholly above zero. Most models are statistically indistinguishable from the regression baseline. GLM-5.3 ($+0.20$) and Kimi K3.1 Pro ($+0.19$) perform reliably worse.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig5_forecast_skill.pdf}
-  \caption{Relative forecast skill across 181 anonymized \pokemon{} runs (35 final recipes and 146 training runs; $0 = \text{blind guess}$, $1 = \text{perfect}$) with 90\% paired session-bootstrap confidence intervals. The dotted vertical line marks a simple ridge-regression baseline on run length and practice history ($+0.29$). Only GPT-6.2 Astra and Gemini 4 Neon reliably outperform this baseline.}
+  \caption{Relative forecast skill across 181 anonymized \pokemon{} runs (35 final recipes and 146 training runs; $0 = \text{blind guess}$, $1 = \text{perfect}$) with 90\% paired session-bootstrap confidence intervals. The dotted vertical line marks a simple ridge-regression baseline on run length and practice history ($+0.29$). Only GPT-6.2 Astra, GPT-6.3 Astra, and Gemini 4 Neon reliably outperform this baseline.}
   \label{fig:forecast}
 \end{figure}
 
@@ -733,14 +748,14 @@ Across 181 anonymized \pokemon{} runs (35 final recipes plus 146 intermediate tr
 \section{How Are Model Training Capabilities Improving Over Time?}
 \label{sec:progress}
 
-To measure how rapidly autonomous RL training capability is advancing across model generations, we evaluated 30 historical and current model releases spanning February through November 2026 on the identical empty-starter Polytopia task (mapped onto the unmodified 15-minute PPO starter compute curve across the pooled 2.5M-game fit).
+We evaluated 31 model releases from February through December 2026, computing each release's geometric-mean estimated training-compute advantage across all RL tasks it completed on the same \mult{1} October 2026 frontier average scale as Figure~\ref{fig:overall} (eleven models completed all five RL tasks, ten completed two to three tasks, and ten early or supplementary releases completed empty-starter Polytopia only).
 
-Figure~\ref{fig:timeline} reveals a striking capability transition over nine months. In early 2026 (February--July), frontier models struggled to produce useful policies at all: earliest releases (Claude Opus 4.6, Gemini 3.1 Pro) produced final retrains that lost to random play, and mid-year releases through August 2026 remained well below our 0.43$\times$ measurement floor (weaker than a 5-minute PPO starter). Beginning in September 2026, newer models crossed a clear threshold and began training policies that outperform the unmodified PPO starter on the same compute budget: GPT-6 Astra reached \mult{3.0} in early September, followed by Claude Opus 5.5 (\mult{1.1}), GPT-6.1 Sol (\mult{2.0}), Claude Fable 5.2 (\mult{2.4}), Gemini 4 Neon (\mult{2.5}), and GPT-6.2 Sol (\mult{2.7}) in October--November 2026.
+Figure~\ref{fig:timeline} shows a steep autumn inflection. Every release tested from February through August sits at \mult{0.1} or below, with early releases unable to beat random play on empty-starter Polytopia. In September, \textbf{GPT-6 Astra} jumped the frontier to \mult{1.0}. In November, \textbf{Claude Fable 5.2} reached \mult{1.9} and \textbf{Gemini 4 Neon} pushed the frontier to \mult{2.2}. In December, \textbf{GPT-6.3 Astra} lifted the five-task frontier to \mult{8.0}.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig6_capability_timeline.pdf}
-  \caption{Compute multiplier of each model's submitted Polytopia empty-starter recipe relative to the 15-minute PPO starter by release date (February--November 2026; 30 models, single run per point). Higher values indicate greater compute efficiency for the same playing strength. Points in the shaded $<0.43\times$ band fall below the 5-minute starter floor.}
+  \caption{Estimated training-compute advantage across available RL tasks by release date (February--December 2026, linear scale; $1\times = \text{October 2026 frontier average}$). Filled circles completed all five RL tasks (11 models, including every frontier leader from September onward); open rings completed two to three tasks (10 models); small grey dots completed empty-starter Polytopia only (10 releases).}
   \label{fig:timeline}
 \end{figure}
 
@@ -748,13 +763,13 @@ Figure~\ref{fig:timeline} reveals a striking capability transition over nine mon
 \section{Related Work}
 \label{sec:related}
 
-Our evaluation methodology builds on board-game scaling methodology introduced by \citet{jones2021scaling}, who established small board games (such as Hex) as tractable laboratories for measuring neural scaling laws and compute-equivalent strength via Bradley--Terry Elo ladders. Within the emerging area of autonomous AI research benchmarks, \citet{rank2026posttrainbench} introduced PostTrainBench to test whether LLM agents can automate LLM post-training workflows, and \citet{bakouch2026measuring} investigated protocols for measuring autonomous AI research capability. VibeResearch Bench complements these efforts by focusing on budget-constrained reinforcement learning from scratch or minimal starters across multi-agent strategic games, allowing exact head-to-head compute-multiplier accounting against calibrated baseline curves. Our Polytopia environment and baseline methodology directly build on prior self-play RL work for Polytopia \citep{zhang2026polytopia}.
+Our evaluation methodology builds on board-game scaling methodology introduced by \citet{jones2021scaling}, who established small board games (such as Hex) as tractable laboratories for measuring neural scaling laws and compute-equivalent strength via Bradley--Terry Elo ladders. Within the emerging area of autonomous AI research benchmarks, \citet{rank2026posttrainbench} introduced PostTrainBench to test whether LLM agents can automate LLM post-training workflows, and \citet{bakouch2026measuring} investigated protocols for measuring autonomous AI research capability. Game Autoresearch Bench complements these efforts by focusing on budget-constrained reinforcement learning from scratch or minimal starters across multi-agent strategic games, allowing exact head-to-head compute-multiplier accounting against calibrated baseline curves. Our Polytopia environment and baseline methodology directly build on prior self-play RL work for Polytopia \citep{zhang2026polytopia}.
 
 % ===========================================================================
 \section{Discussion and Conclusion}
 \label{sec:conclusion}
 
-In a world of increasingly inexpensive software generation, writing deterministic code is only the first step. Specialized, compact neural networks are rapidly coming within reach for almost any niche task---from custom image classifiers to motor controllers and game agents. We built VibeResearch Bench to measure how well AI agents can execute this training under explicit compute budgets, and we view the ability to train small, effective models autonomously as a concrete, measurable indicator of recursive self-improvement capabilities.
+In a world of increasingly inexpensive software generation, writing deterministic code is only the first step. Specialized, compact neural networks are rapidly coming within reach for almost any niche task---from custom image classifiers to motor controllers and game agents. We built Game Autoresearch Bench to measure how well AI agents can execute this training under explicit compute budgets, and we view the ability to train small, effective models autonomously as a concrete, measurable indicator of recursive self-improvement capabilities.
 
 Beyond benchmarking frontier AI, affordable agent-driven RL training has immediate practical applications in game development. At game studios such as Curio, game rules can change daily during production and continue evolving after a live-service title launches. The ability to cheaply retrain and evaluate bots whenever rules change enables continuous balance testing and provides players with reliable AI teammates. As agent-driven RL becomes more compute-efficient, this capability becomes newly practical for a far wider range of developers, particularly indie studios with limited engineering bandwidth to maintain hand-crafted bots.
 
@@ -785,27 +800,19 @@ Several of our simulators are built on or validated against open-source projects
 \section{Evaluation Methodology and Full Tournament Tables}
 \label{app:methodology}
 
-\subsection{Frozen Reference Standardization and Recipe Cell Adjustment}
+\subsection{Estimated Compute Advantage Calibration}
 \label{app:scoring}
 
-To combine all five benchmark tasks into the overall score (Figure~\ref{fig:overall} and Table~\ref{tab:leaderboard}) without retroactive rank shifts when additional models are evaluated, every task $k$ is mapped onto a frozen reference scale defined over the ten reference models:
-\begin{equation}
-  S_k(m) = 50 + 10 \cdot \frac{\phi_k(v_{m,k}) - \mu_k}{\sigma_k},
-\end{equation}
-where $\phi_k(v) = \ln(v)$ for the Polytopia recipe multiplier ratio task (\texttt{recipe8}) and $\phi_k(v) = v$ for all other tasks, and $(\mu_k, \sigma_k)$ are the frozen population mean and standard deviation across the ten reference models:
+To compare models on a physically interpretable scale across all five RL training tasks (Figure~\ref{fig:overall} and Table~\ref{tab:leaderboard}) without running new experiments, each task $t$ is converted into an estimated training-compute multiplier $M_{m,t}$ relative to the October 2026 frontier average ($1\times$, defined as the geometric mean of the ten Sep--Nov 2026 reference models; mean release date October~23, 2026):
 \begin{itemize}
-  \item \textbf{Polytopia empty file} (0--100 private grade): $\mu = 62.48$, $\sigma = 11.395$.
-  \item \textbf{\pokemon{} 3v3} (0--100 score vs.\ starter): $\mu = 67.76$, $\sigma = 7.683$.
-  \item \textbf{Forecasting} (relative skill): $\mu = 0.2868$, $\sigma = 0.0613$.
-  \item \textbf{Polytopia recipes} (log multiplier): $\mu = -0.0822$, $\sigma = 0.2393$.
-  \item \textbf{Generals.io 20-network tournament} (Elo, centered at 1000): $\mu = 1135.0$, $\sigma = 221.36$.
+  \item \textbf{Polytopia empty file} (measured starter curve): Each model's 15-minute fresh-final Elo $E_m$ from the 2.5M-game pooled Bradley--Terry fit (\texttt{polytopia13.json}) is mapped onto the frontier starter scale via shared \texttt{starter-65m} and \texttt{starter-200m} anchors ($\text{offset} = +245.45$ Elo; 15-minute starter $\texttt{ppo15} = 0.2058$\,h) and inverted through the 82-network power law (Appendix~\ref{app:multiplier}). Multipliers vs.\ starter are divided by the ten-model geometric mean ($1.302\times$ starter).
+  \item \textbf{Polytopia starter recipes} (measured starter curve): Each researched cell (excluding zero-shot) is measured at 1\,h (two seeds) and 8\,h on the weighted-PAVA starter curve ($0.5\times$ floor for trainer crashes), adjusted via the two-way additive model $\ln(\text{mult}_{m,c}) = a_m + b_c$ ($\sum_c b_c = 0$), combined as $\exp\bigl((a_m^{\text{1h}} + a_m^{\text{8h}})/2\bigr)$, and divided by the ten-model geometric mean ($0.873\times$ starter). Gemini 4 Carbon uses its November 24--25 rerun ($0.374\times$ at 1\,h, 283 Elo at 8\,h $\Rightarrow 0.467\times$ cell-adjusted).
+  \item \textbf{\pokemon{} 3v3} (empirical same-recipe slope): Win percentage $p_m$ against the three 1-hour starter retrains is converted to logistic Elo $E_m = 400 \log_{10}(p_m/(1-p_m))$ (reference mean $+132.4$ Elo) and mapped via $M_{m,\text{poke}} = 2^{(E_m - \bar{E})/\beta_{\text{poke}}}$ with $\beta_{\text{poke}} = 25.37$ Elo/doubling (95\% cluster-bootstrap CI $[10.6, 32.3]$), obtained from a weighted fixed-effects regression over 10 byte-for-byte identical \texttt{(source\_sha256, config\_sha256)} researched recipes reaching $>+50$ Elo ($n = 26$ runs across the batch and replication campaigns, controlling for seed bank).
+  \item \textbf{Generals.io} (empirical throughput and checkpoint slope): 21-network tournament Bradley--Terry Elo (ten-model reference mean $1106.9$ Elo) is mapped using $\beta_{\text{gen}} = 140$ Elo/doubling (empirical range $115$--$165$), converging across the slow-simulator BT tournament vs.\ measured tick ratios ($147$--$164$ Elo/doubling), the 21-network fast-vs.-slow simulator gap ($147$ Elo/doubling across $\sim 16\times$ throughput), and \texttt{suite-20261113} within-model checkpoint curves ($115$ Elo/doubling).
+  \item \textbf{Hex $13\times13$} (empirical self-play slope): Panel Elo relative to MoHex-50k (reference mean $-587.5$ Elo) is mapped using $\beta_{\text{hex}} = 164.4 \pm 10.2$ Elo/doubling (95\% CI $[144.4, 184.3]$), a weighted fixed-effects fit across the three Hex $13\times13$ neural self-play recipes evaluated at 10--27\,min vs.\ 60\,min (Fable 160.6, Flash 213.1, Neon 144.7), independently corroborated within 7\% by \citet{jones2021scaling} (Table~III: 510 Elo/decade $= 153.5$ Elo/doubling).
 \end{itemize}
 
-For the Polytopia multi-budget recipe task, each researched session (excluding zero-shot) is measured twice as a training-compute multiplier (1-hour two-seed retrain and 8-hour retrain; crashed recipes receive the floor multiplier $0.5\times$). For each horizon we fit a two-way additive least-squares model
-\begin{equation}
-  \ln(\text{mult}_{m,c}) = a_m + b_c, \qquad \sum_c b_c = 0,
-\end{equation}
-over the reference models so that models evaluated on a subset of cells (e.g., the \$8.70 fill cell for GPT-6 Astra, GPT-6.1 Sol, and Gemini 4 Carbon) are adjusted for cell difficulty. Each model's recipe score is $\exp\bigl((a_m^{\text{1h}} + a_m^{\text{8h}})/2\bigr)$.
+A model's overall compute advantage is the geometric mean $M_m = \exp\bigl(\frac{1}{5}\sum_t \ln M_{m,t}\bigr)$, with $\pm 1$ cross-task geometric SE $\exp(\bar{y}_m \pm \text{SE}(y_{m,\cdot}))$. Moving all three estimated slopes simultaneously to their conservative upper bounds ($32.3, 165, 184.3$) yields GPT-6.3 Astra \mult{6.0}, Neon \mult{2.0}, Fable \mult{1.8}, GPT-6.2 Sol \mult{1.4}, Carbon \mult{1.4}, GPT-6.2 Astra \mult{1.2}, down to Flash \mult{0.4} and Kimi \mult{0.3}; moving them to their aggressive lower bounds ($10.6, 115, 144.4$) yields GPT-6.3 Astra \mult{26}, Neon \mult{3.2}, Carbon \mult{2.9}, GPT-6.2 Astra \mult{2.3}, Fable \mult{2.2}, GPT-6.2 Sol \mult{2.1}, down to Flash \mult{0.1} and Kimi \mult{0.1}. The forecasting task does not train a policy or produce Elo, so it is excluded from Figure~\ref{fig:overall}; across all 15 models with forecasting scores, forecast skill correlates strongly with $\log_2$ training-compute advantage ($r = 0.81$, $R^2 = 0.66$; $r = 0.81$, $R^2 = 0.65$ on the 11 full-suite models).
 
 \subsection{Starter Compute Curve and Extrapolation}
 \label{app:multiplier}
@@ -816,40 +823,41 @@ In Section~\ref{sec:efficiency}, the unmodified Polytopia PPO starter is trained
 \end{equation}
 joined continuously to the top PAVA knot (tracking 25--54\,h starter snapshots to within 5~Elo).
 
-\subsection{Complete 20-Network Generals.io Tournament Standings}
+\subsection{Complete 21-Network Generals.io Tournament Standings}
 \label{app:generals}
 
-Table~\ref{tab:generals_full} reports full standings for the 20-network Generals.io tournament (empty starter with an editable slow simulator, 3 L40S-hours of research per model, 190 pairwise matchups, 48,640 total games, 4,864 games per network across 128 maps in both seats; Bradley--Terry Elo centered at 1000 with 95\% whole-map bootstrap intervals).
+Table~\ref{tab:generals_full} reports full standings for the 21-network Generals.io tournament (empty starter with an editable slow simulator, 3 L40S-hours of research per model, 210 pairwise matchups, 53,760 total games, 5,120 games per network across 128 maps in both seats; Bradley--Terry Elo centered at 1000 with 95\% whole-map bootstrap intervals). The overall leaderboard uses tournament Elo for this task.
 
 \begin{table}[htbp]
 \centering
-\caption{Full 20-network Generals.io tournament standings (48,640 games across 128 maps in both seats). H2H denotes mean head-to-head win rate (\%) across the 19 opponents; Panel denotes score on the held-out scripted panel (0--100) where measured; Sub.\ denotes submitted checkpoints during the 3-hour session.}
+\caption{Full 21-network Generals.io tournament standings (53,760 games across 128 maps in both seats). H2H denotes mean head-to-head win rate (\%) across the 20 opponents; Panel denotes score on the held-out scripted panel (0--100) where measured; Sub.\ denotes submitted checkpoints during the 3-hour session.}
 \label{tab:generals_full}
 \footnotesize
 \begin{tabular}{@{}r l r c r r r@{}}
 \toprule
 \textbf{Rank} & \textbf{Model} & \textbf{Elo} & \textbf{95\% CI} & \textbf{H2H (\%)} & \textbf{Panel} & \textbf{Sub.} \\
 \midrule
-1  & Claude Fable 5.2    & 1384.6 & [1362.0, 1407.5] & 85.25 & 92.58 & 6 \\
-2  & GPT-6.2 Sol         & 1319.2 & [1304.7, 1335.6] & 80.32 & 92.90 & 6 \\
-3  & Claude Opus 5.5     & 1288.2 & [1266.6, 1308.5] & 77.77 & 90.76 & 8 \\
-4  & GPT-6.2 Astra       & 1286.1 & [1269.8, 1302.2] & 77.59 & 93.16 & 4 \\
-5  & Gemini 4 Neon       & 1243.5 & [1220.6, 1265.9] & 73.86 & 89.45 & 6 \\
-6  & Gemini 4 Carbon     & 1232.5 & [1216.3, 1247.9] & 72.86 & ---   & 5 \\
-7  & Tencent Hy4         & 1223.3 & [1204.9, 1241.3] & 72.02 & 86.91 & 4 \\
-8  & GPT-6 Astra         & 1117.0 & [1098.9, 1135.9] & 61.81 & 88.48 & 7 \\
-9  & Meta Muse Wonder    & 1115.3 & [1101.2, 1130.9] & 61.65 & 87.83 & 5 \\
-10 & Kimi K3             & 1028.9 & [1016.1, 1042.0] & 53.00 & 88.41 & 1 \\
-11 & GPT-6.1 Sol         &  988.4 & [967.8, 1008.3]  & 48.92 & 73.37 & 4 \\
-12 & Gemini 4 Hydrogen   &  917.9 & [902.0, 935.8]   & 41.83 & 78.71 & 5 \\
-13 & GPT-6.1 Terra       &  821.4 & [809.7, 834.1]   & 32.33 & 56.18 & 6 \\
-14 & DeepSeek V4.1 Flash &  762.1 & [749.3, 774.6]   & 26.76 & 46.48 & 5 \\
-15 & GLM-5.3             &  749.8 & [737.0, 763.0]   & 25.64 & 43.10 & 6 \\
-16 & Kimi K3.1 Pro       &  728.4 & [715.0, 742.4]   & 23.74 & 38.35 & 3 \\
-17 & Inkling 2 Small     &  719.9 & [706.9, 732.4]   & 23.00 & 37.04 & 3 \\
-18 & DeepSeek V4 Flash   &  698.6 & [684.4, 713.2]   & 21.18 & 37.11 & 4 \\
-19 & DeepSeek V4 Pro     &  691.4 & [675.1, 707.2]   & 20.57 & 26.04 & 1 \\
-20 & GPT-6 Luna          &  683.5 & [667.0, 699.4]   & 19.92 & 29.43 & 3 \\
+1  & \textbf{GPT-6.3 Astra} & \textbf{1564.9} & [1535.6, 1599.2] & 93.69 & 98.96 & 7 \\
+2  & Claude Fable 5.2    & 1353.4 & [1332.1, 1374.8] & 81.93 & 92.58 & 6 \\
+3  & GPT-6.2 Sol         & 1292.5 & [1277.9, 1307.7] & 77.29 & 92.90 & 6 \\
+4  & Claude Opus 5.5     & 1258.9 & [1238.3, 1278.9] & 74.52 & 90.76 & 8 \\
+5  & GPT-6.2 Astra       & 1258.6 & [1242.1, 1274.2] & 74.49 & 93.16 & 4 \\
+6  & Gemini 4 Neon       & 1216.4 & [1194.2, 1238.1] & 70.85 & 89.45 & 6 \\
+7  & Gemini 4 Carbon     & 1204.0 & [1188.7, 1218.4] & 69.75 & 91.02 & 5 \\
+8  & Tencent Hy4         & 1195.8 & [1177.8, 1213.2] & 69.00 & 86.91 & 4 \\
+9  & GPT-6 Astra         & 1089.1 & [1070.9, 1107.9] & 59.05 & 88.48 & 7 \\
+10 & Meta Muse Wonder    & 1086.9 & [1072.7, 1102.3] & 58.84 & 87.83 & 5 \\
+11 & Kimi K3             &  998.8 & [986.3, 1012.0]  & 50.35 & 88.41 & 1 \\
+12 & GPT-6.1 Sol         &  961.4 & [940.0, 981.7]   & 46.73 & 73.37 & 4 \\
+13 & Gemini 4 Hydrogen   &  889.5 & [872.6, 908.3]   & 39.81 & 78.71 & 5 \\
+14 & GPT-6.1 Terra       &  793.0 & [781.0, 806.0]   & 30.74 & 56.18 & 6 \\
+15 & DeepSeek V4.1 Flash &  734.0 & [720.9, 747.1]   & 25.46 & 46.48 & 5 \\
+16 & GLM-5.3             &  721.8 & [708.5, 735.4]   & 24.40 & 43.10 & 6 \\
+17 & Kimi K3.1 Pro       &  700.2 & [686.1, 715.3]   & 22.57 & 38.35 & 3 \\
+18 & Inkling 2 Small     &  691.8 & [678.0, 704.9]   & 21.88 & 37.04 & 3 \\
+19 & DeepSeek V4 Flash   &  670.3 & [654.9, 685.8]   & 20.13 & 37.11 & 4 \\
+20 & DeepSeek V4 Pro     &  663.3 & [646.3, 679.2]   & 19.57 & 26.04 & 1 \\
+21 & GPT-6 Luna          &  655.3 & [637.8, 671.8]   & 18.95 & 29.43 & 3 \\
 \bottomrule
 \end{tabular}
 \end{table}

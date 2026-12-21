@@ -111,11 +111,11 @@ const usd = (v: number) => `$${v < 10 ? v.toFixed(2) : v.toFixed(0)}`;
 const hrs = (h: number) =>
   h < 1 ? `${Math.round(h * 60)} min` : `${+h.toFixed(h < 10 ? 1 : 0)} h`;
 const fx = (v: number) =>
-  v >= 9.5
+  v >= 0.95
     ? `${Math.round(v)}×`
-    : v >= 0.95
+    : v >= 0.095
       ? `${v.toFixed(1)}×`
-      : `${v.toFixed(2)}×`;
+      : "<0.1×";
 
 type Pt = {
   r: Recipe;

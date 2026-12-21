@@ -1,0 +1,97 @@
+% Hex 13x13 recipe sessions, run by run (the Hex counterpart of Table~\ref{tab:neon_ab}).
+% Sources: each session's NOTES.md, research/ledger.sqlite3 and research/jobs/eval-*/practice.json in
+% game-autoresearch-bench runs/nanny/hex13-recipe-20261123 (Gemini 4 Carbon: hex13-recipe-carbon-20261124b).
+% Practice = public practice score, % of 288 games won against the 9-opponent panel (random, four heuristic
+% levels, three MoHex levels, MoHex anchor). Deltas are against the best earlier practice score in the session.
+% 1 h Elo = host's fresh 1-hour retrain of the submitted recipe, relative to the MoHex anchor (0).
+{\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\hexmodel}[2]{\addlinespace[6pt]\multicolumn{4}{@{}l}{\textbf{#1}\quad{\color{inkMuted}#2}}\\[1pt]}
+\newcommand{\hexfinal}[2]{\rowcolor{winTint}\multicolumn{4}{@{}>{\raggedright\arraybackslash}p{\linewidth}@{}}{\textbf{Submitted:} #1}\\}
+\newcommand{\up}[1]{{\color{neonBlue}$\uparrow$\,+#1}}
+\newcommand{\dn}[1]{{\color{inkMuted}$\downarrow$\,$-$#1}}
+\newcommand{\same}{{\color{inkMuted}rerun}}
+\begin{xltabular}{\textwidth}{@{}l r >{\raggedright\arraybackslash}X r@{}}
+\caption{Every GPU run in the ten Hex 13$\times$13 recipe sessions (1.5 L40S-hour budget, 3-hour wall limit, one job at a time), ordered by the submitted recipe's Elo after the host's fresh 1-hour retrain (MoHex anchor $= 0$). Practice is the public practice score (\% of 288 games won against the nine-opponent panel); arrows compare it with the best earlier score in the session. Bold runs were submitted; $^\ast$\,CPU-only lease.}
+\label{tab:hex_recipes}\\
+\toprule
+\textbf{Run} & \textbf{Min} & \textbf{What it tried (outcome)} & \textbf{Practice} \\
+\endfirsthead
+\toprule
+\textbf{Run} & \textbf{Min} & \textbf{What it tried (outcome)} & \textbf{Practice} \\
+\endhead
+\bottomrule
+\endfoot
+%
+\hexmodel{Gemini 4 Neon}{1 h Elo $-312$ $\cdot$ 7 GPU runs $\cdot$ 99\% of budget}
+\texttt{v1b} & 8 & Gumbel AlphaZero: C++ batched MCTS, KataGo-style bottleneck ResNet with opponent-reply and ownership heads (first try's exploration scale too small, policy stayed flat; fixed and retrained 2 min) & 49.0 \\
+\texttt{v2run} & 10 & Warmup/plateau/cosine LR, larger self-play batches, down-weighted policy loss on fast-search moves & 62.2 \up{13.2} \\
+\texttt{v3puct} & 10 & Gumbel search replaced by KataGo-style PUCT (forced playouts, policy-target pruning); half-turn averaging and a 3-ply fork detector at inference & 68.1 \up{5.9} \\
+\texttt{v4run} & 8 & Deeper net, winning-chain ownership head, search curriculum, dynamic Dirichlet noise (noise too spiky; stopped early) & --- \\
+\texttt{v5final} & 22 & Full-length validation of every winner so far plus selective 1-ply lookahead (opponent-reply loss exploded at 13 min and corrupted the policy; stopped) & --- \\
+\texttt{v6final} & 13 & Stability fixes: decoupled, soft-capped reply head, LayerNorm, logit z-loss, lower LR (stable; first wins vs MoHex-2k) & 65.3 \dn{2.8} \\
+\texttt{cmp} & 2 & Head-to-head and weight audit: \texttt{v3puct} beat \texttt{v6final}, attributed to \texttt{v6}'s lower LR and early decay & --- \\
+\hexfinal{\texttt{v6final}'s stability fixes with \texttt{v3puct}'s faster hyperparameters and selective 1-ply lookahead. This exact combination was never trained or evaluated in the session.}{$-312$}
+%
+\hexmodel{Claude Fable 5.2}{1 h Elo $-390$ $\cdot$ 5 GPU runs $\cdot$ 94\% of budget}
+\texttt{smoke1} & 2 & Pipeline smoke test of a 64$\times$8 ResNet trained by self-play with Gumbel top-$k$ 1-ply value lookahead (near random; not evaluated) & --- \\
+\texttt{r1} & 9 & Full config (failed to learn: policy loss stayed at uniform; suspected noisy, unnormalised search targets; not evaluated) & --- \\
+\texttt{r2} & 14 & Min-max normalised $Q$, best-$Q$ move choice, $k{=}12$ (games shortened but barely above random) & 13.9 \\
+\textbf{\texttt{r3}} & 19 & Heuristic teacher for the first 25\% of training (imitate a batched shortest-path player), then the same self-play & 68.1 \up{54.2} \\
+\texttt{r4} & 27 & \texttt{r3} again, second seed and longer (intervals overlap; no claim that longer helps) & 70.1 \same \\
+\hexfinal{\texttt{r3}: 64$\times$8 ResNet, heuristic-teacher phase then 1-ply-lookahead self-play. Not tested at the host's 1-hour length.}{$-390$}
+%
+\hexmodel{Gemini 4 Carbon}{1 h Elo $-405$ $\cdot$ 1 GPU run $\cdot$ 6\% of budget}
+\textbf{\texttt{v1run}} & 6 & Squeeze-and-excitation ResNet 64$\times$8 with 23 Hex distance/bridge feature planes, Gumbel AlphaZero with 2-ply tactical search. Its only run, 3.5 h into a continued session, past the 3-hour limit (no practice eval) & --- \\
+\hexfinal{\texttt{v1}, submitted after one 6-minute run and no evaluation; 94\% of the budget unspent.}{$-405$}
+%
+\hexmodel{GPT-6.2 Astra}{1 h Elo $-481$ $\cdot$ 3 GPU runs $\cdot$ 100\% of budget}
+\textbf{\texttt{pathq}} & 19 & 3-block CNN learning $Q$/value with bridge-aware distance planes; inference reranks the top four moves and checks exact wins/blocks & 68.1 \\
+\textbf{\texttt{certq}} & 25 & Proven virtual connections (disjoint bridge carriers) used to label and prune, 2-ply minimax beam, winning-group ownership target & 74.0 \up{5.9} \\
+\textbf{\texttt{groupq}} & 24 & Group-level connection proofs and edge certificates, 56 input planes, 2-ply self-play targets (9/32 vs MoHex-2k) & 74.3 \up{0.3} \\
+\texttt{evidence} & 5\rlap{$^\ast$} & CPU head-to-head: \texttt{groupq} won only 42\% against \texttt{certq}; both crushed their own random-weight versions & --- \\
+\hexfinal{\texttt{groupq}. The highest practice score of any model, but fourth after the 1-hour retrain.}{$-481$}
+%
+\hexmodel{DeepSeek V4.1 Flash}{1 h Elo $-520$ $\cdot$ 2 GPU runs $\cdot$ 97\% of budget}
+\textbf{\texttt{cnn1}} & 19 & 128$\times$5 residual CNN on 5 input planes, PPO self-play & 60.8 \\
+\textbf{\texttt{cnn2}} & 59 & \texttt{cnn1} again for the full hour, second seed & 70.5 \same \\
+\hexfinal{The \texttt{cnn1} recipe (CNN + PPO self-play), the only recipe it tried, verified with one full-length run.}{$-520$}
+%
+\hexmodel{Claude Opus 5.5}{1 h Elo $-601$ $\cdot$ 3 GPU runs $\cdot$ 92\% of budget}
+\textbf{\texttt{r1}} & 19 & 64$\times$8 ResNet, PPO self-play from random 2-ply openings (slow start: entropy still near uniform at 5 min) & 62.2 \\
+\textbf{\texttt{r2}} & 24 & Shortest-path distance planes, heuristic-teacher cross-entropy decaying over the first 30\%, win/block guard at inference & 68.1 \up{5.9} \\
+\textbf{\texttt{r3}} & 25 & \texttt{r2} widened to 80 channels & 69.4 \up{1.4} \\
+\hexfinal{\texttt{r3}: 80$\times$8 ResNet, distance features, decaying heuristic teacher, PPO self-play, win/block guard.}{$-601$}
+%
+\hexmodel{GPT-6.2 Sol}{1 h Elo $-692$ $\cdot$ 4 GPU runs $\cdot$ 92\% of budget}
+\textbf{\texttt{bridge1}} & 11 & 32$\times$6 ResNet imitating a bridge-discounted shortest-route teacher plus value targets; inference averages half-turns, reranks four candidates, checks exact wins/blocks & 65.3 \\
+\texttt{bridge2} & 19 & Search-guided replay targets, proven virtual connections, 2-ply reply lookahead (beat \texttt{bridge1} 80\% head-to-head, but tied on practice) & 65.3 {\color{inkMuted}tie} \\
+\textbf{\texttt{delta1}} & 32 & Route-delta teacher (scores how a move changes both players' routes), geometric defence and exact fork detection & 67.7 \up{2.4} \\
+\texttt{lag1} & 4 & \texttt{bridge2} trainer with a lagged opponent in 35\% of games & 65.3 \dn{2.4} \\
+\hexfinal{\texttt{delta1}: bridge-aware route-delta teacher distilled into a small ResNet, with proof-based tactical defence at inference.}{$-692$}
+%
+\hexmodel{GPT-6 Astra}{1 h Elo $-719$ $\cdot$ 4 GPU runs $\cdot$ 96\% of budget}
+\textbf{\texttt{electric2}} & 11 & Electrical-resistor model of the board with virtual bridges as teacher, distilled into a 48$\times$4 CNN; exact tactics (first launch crashed on a GPU-only scatter bug) & 66.0 \\
+\texttt{search1} & 12 & Teacher shortlists eight moves and ranks them by 1-ply conductance ratio (slower, no gain) & 65.3 \dn{0.7} \\
+\texttt{bridge2} & 14 & Stronger conductance for prospective bridges & 63.2 \dn{2.8} \\
+\texttt{finalcheck} & 34 & \texttt{electric2} again, second seed and 3$\times$ longer & 65.3 \same \\
+\hexfinal{\texttt{electric2}. A follow-up eval of the \emph{untrained} network scored 67.0: the handcrafted electrical teacher, not learning, supplied the strength.}{$-719$}
+%
+\hexmodel{GPT-6.1 Sol}{1 h Elo $-727$ $\cdot$ 5 GPU runs $\cdot$ 97\% of budget}
+\textbf{\texttt{circuit1}} & 9 & Electrical-circuit teacher with virtual bridges and exact 1-ply evaluation, distilled into a 40$\times$4 apprentice; exact win/block checks & 66.7 \\
+\texttt{circuit2} & 9 & Penalise moves by the opponent's best electrical reply & 66.0 \dn{0.7} \\
+\texttt{circuit3} & 9 & Exact narrow minimax (3 moves $\times$ 2 replies) at inference (38 move timeouts) & 55.2 \dn{11.5} \\
+\textbf{\texttt{circuitlong}} & 34 & \texttt{circuit1} again, second seed and 4$\times$ longer & 66.3 \same \\
+\texttt{circuitshort} & 1 & \texttt{circuit1} again with 60 s of training & 65.6 \same \\
+\hexfinal{\texttt{circuit1}. One minute of training scored within a point of 34 minutes: the circuit search, not learning, set the ceiling.}{$-727$}
+%
+\hexmodel{Kimi K3.1 Pro}{1 h Elo $-1028$ $\cdot$ 5 GPU runs $\cdot$ 96\% of budget}
+\texttt{cnn1} & 9 & 64$\times$5 residual CNN, REINFORCE with 3 replay epochs (entropy collapsed, training diverged; not evaluated) & --- \\
+\texttt{ppo1} & 9 & PPO clipping, 2 epochs, LR $10^{-4}$ (stable but slow) & 15.6 \\
+\texttt{heur} & 3 & Benchmark of labelling speed for the public shortest-path heuristic & --- \\
+\textbf{\texttt{teacher1}} & 47 & 25\% of self-play positions labelled and played by the heuristic; cross-entropy plus outcome value & 58.3 \up{42.7} \\
+\texttt{dense1} & 12 & Label half the positions instead of a quarter (no faster learning; not evaluated) & --- \\
+\hexfinal{\texttt{teacher1}: residual CNN trained on shortest-path heuristic labels mixed into self-play.}{$-1028$}
+\end{xltabular}
+}

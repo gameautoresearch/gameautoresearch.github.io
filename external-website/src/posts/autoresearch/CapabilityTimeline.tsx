@@ -3,6 +3,12 @@ import { useAgentView } from "../../view";
 import { Table } from "../shared/text";
 import { CMYK } from "./colors";
 import { useWidth } from "./Frontier13";
+import {
+  TRAINING_TASKS,
+  fmtMult,
+  trainingSummary,
+  type TrainingSummary,
+} from "./TopScore";
 import raw from "./capability-timeline.json";
 
 type LabKey =
@@ -32,6 +38,11 @@ type ModelRow = {
   note?: string;
 };
 
+type TimelinePoint = ModelRow & {
+  summary: TrainingSummary;
+  tier: "full" | "partial" | "single";
+};
+
 const DATA = raw as unknown as {
   floorMult: number;
   models: ModelRow[];
@@ -49,21 +60,23 @@ const LAB_NAME: Record<LabKey, string> = {
   thinking: "Thinking Machines",
 };
 
-// Right-margin labels for the frontier leaders and latest addition.
-const MARGIN_KEYS = new Set(["sol62", "gem4n", "fable", "astra63"]);
+// Right-margin labels for the latest frontier leaders (wide layout).
+const MARGIN_KEYS = new Set(["gem4n", "astra63"]);
 
 type InlineCfg = {
   dx: number;
   dy: number;
   anchor: "start" | "middle" | "end";
   narrowOnly?: boolean;
+  wideOnly?: boolean;
 };
 
-// Minimal inline callouts in open space to the left of key dots.
+// Clean inline callouts placed in open sky beside frontier-setting models.
 const INLINE_LABELS: Record<string, InlineCfg> = {
   astra63: { dx: -11, dy: 4, anchor: "end", narrowOnly: true },
-  astra: { dx: -11, dy: 4, anchor: "end" },
-  sol62: { dx: -11, dy: -5, anchor: "end", narrowOnly: true },
+  gem4n: { dx: -11, dy: -6, anchor: "end", narrowOnly: true },
+  fable: { dx: -11, dy: 2, anchor: "end", wideOnly: true },
+  astra: { dx: -10, dy: -9, anchor: "end" },
 };
 
 const parseUtc = (iso: string) => {
@@ -79,8 +92,15 @@ const fmtDate = (iso: string) =>
     timeZone: "UTC",
   });
 
-const fmtMult = (x: number | null) =>
-  x == null ? `<${DATA.floorMult.toFixed(2)}×` : `${x >= 0.95 ? x.toFixed(1) : x.toFixed(2)}×`;
+const fmtMultValue = (x: number) => {
+  if (x >= 9.95) return `${Math.round(x)}×`;
+  if (x >= 0.095) return `${x.toFixed(1)}×`;
+  if (x >= 0.0095) return `${x.toFixed(2)}×`;
+  return "<0.01×";
+};
+
+const fmtShortMult = (x: number) =>
+  x >= 9.95 ? `${Math.round(x)}×` : `${x.toFixed(1)}×`;
 
 function layoutLabels(
   items: { key: string; targetY: number }[],
@@ -88,7 +108,9 @@ function layoutLabels(
   minY: number,
   maxY: number,
 ) {
-  const out = items.map((i) => ({ ...i, y: i.targetY })).sort((a, b) => a.targetY - b.targetY);
+  const out = items
+    .map((i) => ({ ...i, y: i.targetY }))
+    .sort((a, b) => a.targetY - b.targetY);
   for (let pass = 0; pass < 8; pass++) {
     for (let i = 1; i < out.length; i++) {
       const overlap = out[i - 1].y + minGap - out[i].y;
@@ -116,21 +138,31 @@ export default function CapabilityTimeline() {
   const narrow = W < 540;
   const [hoverKey, setHoverKey] = useState<string | null>(null);
 
-  // Plotted value: each model's best in-session network.
-  const valOf = (row: ModelRow) => row.bestPlotMult;
-  const multOf = (row: ModelRow) => row.bestMult;
+  const points = useMemo<TimelinePoint[]>(() => {
+    const out: TimelinePoint[] = [];
+    for (const row of DATA.models) {
+      const summary = trainingSummary(row.model, row.finalElo);
+      if (!summary) continue;
+      const tier = summary.full
+        ? "full"
+        : summary.n > 1
+          ? "partial"
+          : "single";
+      out.push({ ...row, summary, tier });
+    }
+    return out.sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) ||
+        a.summary.multiplier - b.summary.multiplier,
+    );
+  }, []);
 
-  const sortedModels = useMemo(
-    () => [...DATA.models].sort((a, b) => a.date.localeCompare(b.date) || valOf(a) - valOf(b)),
-    [],
-  );
-
-  // Monotone running-best frontier across all releases.
+  // Monotone running-best frontier across all 31 releases.
   const frontier = useMemo(() => {
     const byDate = new Map<number, number>();
-    for (const row of sortedModels) {
+    for (const row of points) {
       const t = parseUtc(row.date);
-      const v = valOf(row);
+      const v = row.summary.multiplier;
       const prev = byDate.get(t);
       if (prev === undefined || v > prev) byDate.set(t, v);
     }
@@ -144,7 +176,7 @@ export default function CapabilityTimeline() {
       }
     }
     return out;
-  }, [sortedModels]);
+  }, [points]);
 
   if (agent) {
     return (
@@ -153,34 +185,38 @@ export default function CapabilityTimeline() {
           "Model",
           "Lab",
           "Released",
-          "15-min final mult",
-          "Best in-session mult",
-          "Ladder score",
-          "Note",
+          "Compute advantage vs Oct 2026 frontier avg",
+          "±1 SE",
+          "Tasks",
+          "Per-task multipliers",
         ]}
         align={["l", "l", "l", "r", "r", "r", "l"]}
-        rows={sortedModels.map((m) => [
+        rows={points.map((m) => [
           m.model,
           LAB_NAME[m.lab],
           fmtDate(m.date),
-          fmtMult(m.finalMult),
-          fmtMult(m.bestMult),
-          `${m.grade.toFixed(1)} / 100`,
-          m.note ?? "",
+          fmtMultValue(m.summary.multiplier),
+          m.summary.n > 1
+            ? `${fmtMultValue(m.summary.lo)}–${fmtMultValue(m.summary.hi)}`
+            : "—",
+          `${m.summary.n} / ${TRAINING_TASKS.length}`,
+          m.summary.tasks
+            .map((t) => `${t.label}: ${fmtMult(t.multiplier)}`)
+            .join("; "),
         ])}
       />
     );
   }
 
-  const H = narrow ? 300 : 350;
-  const m = { l: 42, r: narrow ? 18 : 138, t: 28, b: 36 };
+  const H = narrow ? 292 : 347;
+  const m = { l: 42, r: narrow ? 18 : 162, t: 10, b: 36 };
   const plotW = W - m.l - m.r;
   const plotH = H - m.t - m.b;
 
   const tMin = Date.UTC(2026, 0, 22);
-  const endT = Math.max(...sortedModels.map((row) => parseUtc(row.date)));
+  const endT = Math.max(...points.map((row) => parseUtc(row.date)));
   const tMax = endT + 7 * 86400000;
-  const yMax = Math.max(5, Math.ceil(Math.max(...sortedModels.map(valOf)))) + 0.5;
+  const yMax = 8.6;
 
   const sx = (t: number) => m.l + ((t - tMin) / (tMax - tMin)) * plotW;
   const sy = (x: number) => m.t + ((yMax - x) / yMax) * plotH;
@@ -201,10 +237,10 @@ export default function CapabilityTimeline() {
         { t: endT, label: "Dec 2026" },
       ];
 
-  const yTicks = Array.from({ length: Math.ceil(yMax) }, (_, i) => i);
+  const yTicks = [0, 1, 2, 4, 6, 8];
 
-  const stepPath = (() => {
-    if (!frontier.length) return { line: "", area: "" };
+  const stepLine = (() => {
+    if (!frontier.length) return "";
     const x0 = sx(frontier[0].t);
     const y0 = sy(frontier[0].v);
     let line = `M${x0.toFixed(1)},${y0.toFixed(1)}`;
@@ -212,61 +248,66 @@ export default function CapabilityTimeline() {
       line += `H${sx(frontier[i].t).toFixed(1)}V${sy(frontier[i].v).toFixed(1)}`;
     }
     line += `H${sx(endT).toFixed(1)}`;
-    const area = `${line}V${sy(0).toFixed(1)}H${x0.toFixed(1)}Z`;
-    return { line, area };
+    return line;
   })();
 
-  const marginModels = sortedModels
+  const marginModels = points
     .filter((row) => MARGIN_KEYS.has(row.key))
-    .sort((a, b) => valOf(b) - valOf(a));
+    .sort((a, b) => b.summary.multiplier - a.summary.multiplier);
   const marginY = layoutLabels(
     marginModels.map((row) => ({
       key: row.key,
-      targetY: sy(valOf(row)) + (row.key === "fable" ? 20 : 0),
+      targetY: sy(row.summary.multiplier),
     })),
     24,
     m.t + 12,
     sy(0) - 20,
   );
 
-  const hovered = hoverKey ? sortedModels.find((r) => r.key === hoverKey) ?? null : null;
+  const hovered = hoverKey
+    ? points.find((r) => r.key === hoverKey) ?? null
+    : null;
   const hoverPos = hovered
-    ? { x: sx(parseUtc(hovered.date)), y: sy(valOf(hovered)) }
+    ? { x: sx(parseUtc(hovered.date)), y: sy(hovered.summary.multiplier) }
     : null;
 
-  // Draw weaker (<1x) models first so >=1x models sit cleanly on top.
-  const drawOrder = [
-    ...sortedModels.filter((r) => (multOf(r) ?? 0) < 1),
-    ...sortedModels.filter((r) => (multOf(r) ?? 0) >= 1),
-  ];
+  // Draw order: Polytopia-only first, 2–3 task second, 5-task on top, hovered very top.
+  const tierRank = (p: TimelinePoint) =>
+    p.key === hoverKey ? 3 : p.tier === "full" ? 2 : p.tier === "partial" ? 1 : 0;
+  const drawOrder = [...points].sort(
+    (a, b) =>
+      tierRank(a) - tierRank(b) || a.summary.multiplier - b.summary.multiplier,
+  );
 
   const yOne = sy(1);
 
   return (
     <div className="ar-ct" ref={ref}>
+      <div className="ar-ct-axis-title">
+        Estimated relative compute advantage vs Oct 2026 frontier avg
+      </div>
       <div className="viz ar-ct-plot">
         <svg
           width={W}
           height={H}
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label={`Compute multiplier (best in-session network) of ${DATA.models.length} models by release date from February to December 2026`}
+          aria-label={`Estimated training-compute advantage across available RL tasks for ${points.length} models by release date from February to December 2026`}
         >
-          {/* Whisper-light tint above 1x (beats the unmodified PPO starter) */}
-          <rect x={m.l} y={m.t} width={plotW} height={yOne - m.t} fill="#f4fafd" />
-
           {/* Horizontal gridlines & Y-axis */}
           {yTicks.map((v) => {
             const y = sy(v);
             return (
               <g key={v}>
-                <line
-                  x1={m.l}
-                  x2={m.l + plotW}
-                  y1={y}
-                  y2={y}
-                  className={v === 0 ? "viz-zero" : "viz-grid"}
-                />
+                {v !== 1 && (
+                  <line
+                    x1={m.l}
+                    x2={m.l + plotW}
+                    y1={y}
+                    y2={y}
+                    className={v === 0 ? "viz-zero" : "viz-grid"}
+                  />
+                )}
                 <text
                   x={m.l - 8}
                   y={y}
@@ -284,32 +325,28 @@ export default function CapabilityTimeline() {
               </g>
             );
           })}
-          <text x={m.l} y={m.t - 11} className="ar-ct-axis-title">
-            Compute multiplier
-          </text>
 
-          {/* 1x baseline reference */}
+          {/* 1x reference line */}
           <line
             x1={m.l}
             x2={m.l + plotW}
             y1={yOne}
             y2={yOne}
             stroke={CMYK.cDeep}
-            strokeOpacity={0.65}
-            strokeWidth={1.3}
+            strokeOpacity={0.6}
+            strokeWidth={1.25}
             strokeDasharray="5 4"
           />
-          <text x={m.l + 8} y={yOne - 8} className="ar-ct-ref-main">
-            Starter 1×
+          <text x={m.l + 8} y={yOne - 7} className="ar-ct-ref-main">
+            {narrow ? "Oct avg (1×)" : "Oct 2026 frontier avg (1×)"}
           </text>
 
           {/* Running-best frontier step curve */}
-          <path d={stepPath.area} fill={CMYK.c} fillOpacity={0.055} />
           <path
-            d={stepPath.line}
+            d={stepLine}
             fill="none"
             stroke={CMYK.cDeep}
-            strokeWidth={2.2}
+            strokeWidth={2.1}
             strokeOpacity={0.9}
           />
 
@@ -318,7 +355,13 @@ export default function CapabilityTimeline() {
             const x = sx(t);
             return (
               <g key={label}>
-                <line x1={x} x2={x} y1={sy(0)} y2={sy(0) + 5} stroke="#cfcfca" />
+                <line
+                  x1={x}
+                  x2={x}
+                  y1={sy(0)}
+                  y2={sy(0) + 5}
+                  stroke="#cfcfca"
+                />
                 <text
                   x={x}
                   y={sy(0) + 21}
@@ -334,12 +377,21 @@ export default function CapabilityTimeline() {
           {/* Model points */}
           {drawOrder.map((row) => {
             const cx = sx(parseUtc(row.date));
-            const cy = sy(valOf(row));
-            const mult = multOf(row);
-            const beatsStarter = (mult ?? 0) >= 1;
+            const cy = sy(row.summary.multiplier);
             const isHovered = hoverKey === row.key;
-            const fill = beatsStarter ? CMYK.cDeep : "#9a9a94";
-            const r = isHovered ? 7 : beatsStarter ? 5.5 : 4.5;
+            const dimmed = hoverKey !== null && !isHovered;
+            const isFull = row.tier === "full";
+            const isPartial = row.tier === "partial";
+            const accent = isFull || isPartial ? CMYK.cDeep : "#8f8f88";
+            const r = isHovered
+              ? isFull
+                ? 7
+                : 6
+              : isFull
+                ? 5.5
+                : isPartial
+                  ? 4.6
+                  : 3.6;
 
             return (
               <g
@@ -347,12 +399,17 @@ export default function CapabilityTimeline() {
                 className="ar-ct-pt"
                 tabIndex={0}
                 role="button"
-                aria-label={`${row.model}, released ${fmtDate(row.date)}, compute multiplier ${fmtMult(mult)}`}
+                aria-label={`${row.model}, released ${fmtDate(row.date)}, estimated compute advantage ${fmtMultValue(row.summary.multiplier)} across ${row.summary.n} of ${TRAINING_TASKS.length} RL tasks`}
                 onMouseEnter={() => setHoverKey(row.key)}
-                onMouseLeave={() => setHoverKey((k) => (k === row.key ? null : k))}
+                onMouseLeave={() =>
+                  setHoverKey((k) => (k === row.key ? null : k))
+                }
                 onFocus={() => setHoverKey(row.key)}
                 onBlur={() => setHoverKey((k) => (k === row.key ? null : k))}
-                onClick={() => setHoverKey((k) => (k === row.key ? null : row.key))}
+                onClick={() =>
+                  setHoverKey((k) => (k === row.key ? null : row.key))
+                }
+                style={{ opacity: dimmed ? 0.32 : 1 }}
               >
                 <circle cx={cx} cy={cy} r={14} fill="transparent" />
                 {isHovered && (
@@ -361,30 +418,45 @@ export default function CapabilityTimeline() {
                     cy={cy}
                     r={10}
                     fill="none"
-                    stroke={fill}
+                    stroke={accent}
                     strokeWidth={1.6}
                     strokeOpacity={0.55}
                   />
                 )}
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={r}
-                  fill={fill}
-                  fillOpacity={isHovered ? 1 : beatsStarter ? 0.95 : 0.65}
-                  stroke="#fff"
-                  strokeWidth={1.5}
-                />
+                {isPartial ? (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={r}
+                    fill="#fff"
+                    stroke={CMYK.cDeep}
+                    strokeWidth={1.85}
+                    strokeOpacity={isHovered ? 1 : 0.85}
+                  />
+                ) : (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={r}
+                    fill={isFull ? CMYK.cDeep : "#9e9e97"}
+                    fillOpacity={isHovered ? 1 : isFull ? 0.95 : 0.72}
+                    stroke="#fff"
+                    strokeWidth={isFull ? 1.5 : 1.1}
+                  />
+                )}
               </g>
             );
           })}
 
-          {/* Minimal inline labels */}
-          {sortedModels.map((row) => {
+          {/* Inline frontier callouts in open space */}
+          {points.map((row) => {
             const cfg = INLINE_LABELS[row.key];
-            if (!cfg || (cfg.narrowOnly && !narrow)) return null;
+            if (!cfg) return null;
+            if (cfg.narrowOnly && !narrow) return null;
+            if (cfg.wideOnly && narrow) return null;
             const cx = sx(parseUtc(row.date));
-            const cy = sy(valOf(row));
+            const cy = sy(row.summary.multiplier);
+            const dimmed = hoverKey !== null && hoverKey !== row.key;
             return (
               <text
                 key={`lbl-${row.key}`}
@@ -392,25 +464,31 @@ export default function CapabilityTimeline() {
                 y={cy + cfg.dy}
                 textAnchor={cfg.anchor}
                 className="ar-ct-lbl"
+                style={{ opacity: dimmed ? 0.32 : 1 }}
               >
                 {row.model}
+                <tspan className="ar-ct-lbl-val">
+                  {" "}
+                  {fmtShortMult(row.summary.multiplier)}
+                </tspan>
               </text>
             );
           })}
 
-          {/* Right-margin stacked labels for the highlighted releases */}
+          {/* Right-margin labels for the latest frontier milestones */}
           {!narrow &&
             marginModels.map((row) => {
               const cx = sx(parseUtc(row.date));
-              const cy = sy(valOf(row));
+              const cy = sy(row.summary.multiplier);
               const ly = marginY.get(row.key) ?? cy;
               const xLabel = m.l + plotW + 14;
-              const leader =
-                row.key === "fable"
-                  ? `M${cx.toFixed(1)},${(cy + 7).toFixed(1)}V${ly.toFixed(1)}H${(xLabel - 5).toFixed(1)}`
-                  : `M${(cx + 7).toFixed(1)},${cy.toFixed(1)}L${(xLabel - 5).toFixed(1)},${ly.toFixed(1)}`;
+              const leader = `M${(cx + 7).toFixed(1)},${cy.toFixed(1)}L${(xLabel - 5).toFixed(1)},${ly.toFixed(1)}`;
+              const dimmed = hoverKey !== null && hoverKey !== row.key;
               return (
-                <g key={`mlbl-${row.key}`}>
+                <g
+                  key={`mlbl-${row.key}`}
+                  style={{ opacity: dimmed ? 0.32 : 1 }}
+                >
                   <path
                     d={leader}
                     fill="none"
@@ -418,8 +496,17 @@ export default function CapabilityTimeline() {
                     strokeWidth={1.1}
                     strokeOpacity={0.45}
                   />
-                  <text x={xLabel} y={ly} dominantBaseline="middle" className="ar-ct-lbl">
+                  <text
+                    x={xLabel}
+                    y={ly}
+                    dominantBaseline="middle"
+                    className="ar-ct-lbl"
+                  >
                     {row.model}
+                    <tspan className="ar-ct-lbl-val">
+                      {" "}
+                      {fmtShortMult(row.summary.multiplier)}
+                    </tspan>
                   </text>
                 </g>
               );
@@ -432,24 +519,52 @@ export default function CapabilityTimeline() {
             className="viz-tip ar-ct-tip"
             style={{
               left: Math.min(
-                Math.max(8, hoverPos.x > W * 0.58 ? hoverPos.x - 234 : hoverPos.x + 14),
-                Math.max(8, W - 232),
+                Math.max(
+                  8,
+                  hoverPos.x > W * 0.56 ? hoverPos.x - 252 : hoverPos.x + 14,
+                ),
+                Math.max(8, W - 248),
               ),
-              top: hoverPos.y < 120 ? hoverPos.y + 14 : hoverPos.y - 10,
-              transform: hoverPos.y < 120 ? "none" : "translateY(-100%)",
+              top: hoverPos.y < 145 ? hoverPos.y + 14 : hoverPos.y - 10,
+              transform: hoverPos.y < 145 ? "none" : "translateY(-100%)",
             }}
+            role="status"
           >
             <strong>{hovered.model}</strong>
             <span className="ar-ct-tip-meta">
               {LAB_NAME[hovered.lab]} · {fmtDate(hovered.date)}
             </span>
             <span>
-              Compute multiplier: <b>{fmtMult(hovered.bestMult)}</b>
+              Compute advantage:{" "}
+              <b>{fmtMultValue(hovered.summary.multiplier)}</b>{" "}
+              <small>
+                (
+                {hovered.summary.n === 1
+                  ? "Polytopia only"
+                  : `${hovered.summary.n}/${TRAINING_TASKS.length} RL tasks`}
+                )
+              </small>
             </span>
-            <span>
-              Ladder score: <b>{hovered.grade.toFixed(1)}</b> / 100
-            </span>
-            {hovered.note && <em>{hovered.note}</em>}
+            {hovered.summary.n > 1 && (
+              <span className="ar-ct-tip-se">
+                ±1 SE across tasks:{" "}
+                <b>
+                  {fmtMultValue(hovered.summary.lo)}–
+                  {fmtMultValue(hovered.summary.hi)}
+                </b>
+              </span>
+            )}
+            <div className="ar-ct-tip-tasks">
+              {hovered.summary.tasks.map((t) => (
+                <div key={t.id}>
+                  <span>{t.label}</span>
+                  <b>{fmtMult(t.multiplier)}</b>
+                </div>
+              ))}
+            </div>
+            {hovered.summary.n === 1 && hovered.note && (
+              <em>{hovered.note}</em>
+            )}
           </div>
         )}
       </div>

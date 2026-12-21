@@ -44,27 +44,20 @@ export default function AutoresearchPost() {
         Overall Ranking
       </h2>
       <p>
-        <strong>GPT-6.3 Astra placed first</strong> among the eleven models
-        that completed all six tasks. It scored 65.8 overall, followed by
-        Gemini 4 Neon at 59.3. Astra led the 21-network Generals tournament
-        with 93.7% of the available points across 5,120 games.
-      </p>
-      <p>
-        The largest gap was in Hex. Astra reached +197 Elo on the fixed
-        panel, up from Neon’s previous best of −312. We also played the two
-        networks against each other on 64 openings, swapping seats each time.
-        Astra won 118 of 128 games.
+        We compare models using the relative <strong>compute advantage</strong>, how much more or less training
+        compute the average recipe would need to reach the same Elo. Astra 6.3
+        reaches <strong>8.0×</strong>, nearly four times ahead of Gemini 4 Neon
+        at <strong>2.2×</strong> and Claude Fable 5.2 at{" "}
+        <strong>1.9×</strong>.
       </p>
       <Figure
         n={1}
         wide
         caption={
           <>
-            Each score averages normalized task results. Whiskers show ±1
-            standard error across tasks. The ranking uses 289 forecast
-            outcomes per model. Astra’s Pokémon score averages three attempts.
-            We refit Generals Elo for the 21-network field and recalculated its
-            scale using the original ten reference models.
+            Compute Advantage is how much less compute is needed to achieve equivalent elo, using the observed Elo gain per
+            doubling of training compute. A compute multiplier of "1" is anchored as the average of Sep&ndash;Nov reference models.
+
           </>
         }
       >
@@ -281,24 +274,20 @@ export default function AutoresearchPost() {
         How are model training capabilities improving over time?
       </h2>
       <p>
-        We also ran older model releases on the same empty-starter Polytopia
-        task to see how quickly training skill is advancing. Frontier models
-        from early 2026 struggled to produce useful policies at all: February
-        releases could not beat random play, and August releases fell well short
-        of our basic PPO starter recipe. Starting in the fall, newer models
-        crossed a clear threshold and began training policies that beat the
-        starter on the same or much lower compute budget.
-        In December, GPT-6.3 Astra raised the best estimated training
-        multiplier from 4.9× to 6.9×.
+        We also evaluated older model releases back to February 2026 to see how
+        quickly training capability is advancing. Plotting each release&rsquo;s
+        estimated training-compute advantage across all RL tasks it completed shows a
+        steep inflection: February through August releases all sit at 0.1× or
+        below, often unable to beat random play on empty-starter Polytopia. 
+        September releases like Astra 6 and Opus 5.5 are roughly 10x stronger, and GPT-6.3 Astra in december lifts the multi-task frontier another <strong>8.0× over those</strong>.
       </p>
       <Figure
         n={7}
         wide
         caption={
           <>
-            Compute multiplier of each model&rsquo;s best in-session network, by
-            release date (February&ndash;December 2026). Higher means more
-            compute-efficient for the same strength.
+            Estimated compute advantage for equivalent Elo across game RL tasks by
+            release date, relative to October 2026 frontier average. Earlier datapoints are based on fewer tasks per model.
           </>
         }
       >

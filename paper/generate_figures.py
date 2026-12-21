@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Generate publication-quality vector PDF figures for the VibeResearch Bench paper
-directly from the canonical JSON data files in external-website/src/posts/autoresearch/.
-"""
+"""Generate vector PDF figures from the benchmark data and pinned leaderboard updates."""
 
 import json
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import matplotlib as mpl
@@ -53,6 +51,7 @@ CMYK = {
 }
 
 MODEL_PALETTE = [
+    ("6.3 astra", "#00766c"),
     ("6.2 astra", "#f08cc0"),
     ("neon", "#2f55c4"),
     ("carbon", "#7f9ae0"),
@@ -146,6 +145,7 @@ budget_data = json.loads((DATA_DIR / "budget.json").read_text())
 top_scores_data = json.loads((DATA_DIR / "top-scores.json").read_text())
 generals_data = json.loads((DATA_DIR / "generals-tournament.json").read_text())
 poly13_data = json.loads((DATA_DIR / "polytopia13.json").read_text())
+hex13_data = json.loads((DATA_DIR / "hex13.json").read_text())
 cap_data = json.loads((DATA_DIR / "capability-timeline.json").read_text())
 rt_data = json.loads((DATA_DIR / "recipe-timelines.json").read_text())
 
@@ -187,9 +187,32 @@ def starter_hours_for(elo: float):
 
 
 # ---------------------------------------------------------------------------
-# Figure 1: Overall Ranking (TopScore.tsx)
+# Figure 1: Overall Ranking in Estimated Compute Advantage (TopScore.tsx)
 # ---------------------------------------------------------------------------
-def make_fig1():
+def fmt_mult(v: float, headline: bool = False) -> str:
+    if not headline and v < 0.095:
+        return "<0.1×"
+    return f"{round(v)}×" if v >= 9.95 else f"{v:.1f}×"
+
+
+def leaderboard_rows():
+    """Compute estimated training-compute advantage across the five RL tasks.
+
+    Matches external-website/src/posts/autoresearch/TopScore.tsx and
+    reports/compute-advantage-fig1-2026-12-21/calibrate.py exactly.
+    """
+    REF_MODELS = [
+        "Gemini 4 Neon",
+        "Claude Fable 5.2",
+        "Gemini 4 Carbon",
+        "GPT-6.2 Sol",
+        "GPT-6.2 Astra",
+        "GPT-6 Astra",
+        "GPT-6.1 Sol",
+        "Claude Opus 5.5",
+        "DeepSeek V4.1 Flash",
+        "Kimi K3.1 Pro",
+    ]
     CELL_OFFSETS = {
         "1h": {
             "$2.90": 0.146952658206,
@@ -206,14 +229,20 @@ def make_fig1():
             "$8.70, 4 h limit": -0.292888686099,
         },
     }
-    NORMS = {
-        "poly_empty": {"mean": 62.48, "sd": 11.394981351455},
-        "poke": {"mean": 67.76, "sd": 7.682994207989},
-        "forecast": {"mean": 0.2868, "sd": 0.061315250958},
-        "recipe8": {"mean": -0.08217861795, "sd": 0.239269587071},
-        "generals_t": {"mean": 1135.0, "sd": 221.360177087027},
+    ELO_PER_DOUBLING = {
+        "poke": 25.37,
+        "generals_t": 140.0,
+        "hex": 164.4,
+    }
+    ANCHORS = {
+        "poly_empty_starter_gmean": 1.3021055059,
+        "recipe8_starter_gmean": 0.8730173036,
+        "poke_mean_elo": 132.3974551426,
+        "generals_mean_elo": 1106.85,
+        "hex_mean_elo": -587.5,
     }
 
+    # Polytopia starter recipes (measured 82-network curve, cell-adjusted 1 h & 8 h)
     obs1h, obs8h = [], []
     for r in budget_data["recipes"] + budget_data.get("fill", []):
         if r["cell"] == "zero-shot":
@@ -225,105 +254,145 @@ def make_fig1():
         obs1h.append((mo, r["cell"], math.log(m1)))
         obs8h.append((mo, r["cell"], math.log(m8)))
 
-    recipe_all = {}
+    recipe_starter = {}
     for mo in set(o[0] for o in obs8h):
         e1 = [y - CELL_OFFSETS["1h"][c] for m, c, y in obs1h if m == mo and c in CELL_OFFSETS["1h"]]
         e8 = [y - CELL_OFFSETS["8h"][c] for m, c, y in obs8h if m == mo and c in CELL_OFFSETS["8h"]]
         if e1 and e8:
-            recipe_all[mo] = math.exp((sum(e1) / len(e1) + sum(e8) / len(e8)) / 2.0)
+            recipe_starter[mo] = math.exp((sum(e1) / len(e1) + sum(e8) / len(e8)) / 2.0)
 
+    # Polytopia empty file (pooled 2.5M-game BT Elo -> measured starter power law)
+    off_p13 = (
+        (poly13_data["refs"]["starter-65m"] - (-207.9))
+        + (poly13_data["refs"]["starter-200m"] - 0.0)
+    ) / 2.0
+    ppo15_h = fit_hours(0.0 - off_p13)
+    poly_empty_elo = {m["label"]: m["final"]["elo"] for m in poly13_data["models"]}
+    poly_empty_starter = {mo: fit_hours(elo - off_p13) / ppo15_h for mo, elo in poly_empty_elo.items()}
+
+    # Pokemon 3v3, Generals.io, Hex 13x13
     task_map = {t["id"]: t["scores"] for t in top_scores_data["tasks"]}
-    task_map["recipe8"] = recipe_all
-    task_map["generals_t"] = {r["model"]: r["elo"] for r in generals_data["rows"]}
+    poke_scores = task_map["poke"]
+    def score_to_elo(sc: float) -> float:
+        p = min(max(sc / 100.0, 1e-6), 1.0 - 1e-6)
+        return 400.0 * math.log10(p / (1.0 - p))
+    gen_elo = {r["model"]: r["elo"] for r in generals_data["rows"]}
+    hex_elo = {m["model"]: m["elo"] for m in hex13_data["models"]}
 
-    display_tasks = ["poly_empty", "recipe8", "poke", "forecast", "generals_t"]
-    req_tasks = ["poly_empty", "poke", "forecast", "recipe8"]
-
-    def standardize(tid, val):
-        tv = math.log(val) if tid == "recipe8" else val
-        return 50.0 + 10.0 * (tv - NORMS[tid]["mean"]) / NORMS[tid]["sd"]
-
+    display_tasks = ["poly_empty", "recipe8", "poke", "generals_t", "hex"]
+    candidates = list(dict.fromkeys(list(hex_elo.keys()) + REF_MODELS))
     rows = []
-    for mo in task_map["poly_empty"]:
-        if all(mo in task_map[t] for t in req_tasks):
-            each = [standardize(t, task_map[t][mo]) for t in display_tasks]
-            sc = sum(each) / len(each)
-            se = math.sqrt(sum((x - sc) ** 2 for x in each) / (len(each) - 1) / len(each))
-            rows.append({"model": mo, "score": sc, "lo": sc - se, "hi": sc + se, "each": each})
-    rows.sort(key=lambda r: -r["score"])
+    for mo in candidates:
+        if not (mo in poly_empty_starter and mo in recipe_starter and mo in poke_scores and mo in gen_elo and mo in hex_elo):
+            continue
+        mults = [
+            poly_empty_starter[mo] / ANCHORS["poly_empty_starter_gmean"],
+            recipe_starter[mo] / ANCHORS["recipe8_starter_gmean"],
+            2.0 ** ((score_to_elo(poke_scores[mo]) - ANCHORS["poke_mean_elo"]) / ELO_PER_DOUBLING["poke"]),
+            2.0 ** ((gen_elo[mo] - ANCHORS["generals_mean_elo"]) / ELO_PER_DOUBLING["generals_t"]),
+            2.0 ** ((hex_elo[mo] - ANCHORS["hex_mean_elo"]) / ELO_PER_DOUBLING["hex"]),
+        ]
+        logs = [math.log(v) for v in mults]
+        mu = sum(logs) / len(logs)
+        se = math.sqrt(sum((x - mu) ** 2 for x in logs) / (len(logs) - 1) / len(logs))
+        rows.append({
+            "model": mo,
+            "multiplier": math.exp(mu),
+            "lo": math.exp(mu - se),
+            "hi": math.exp(mu + se),
+            "log2": mu / math.log(2.0),
+            "se_log2": se / math.log(2.0),
+            "each": mults,
+            "tasks": dict(zip(display_tasks, mults)),
+        })
+    return sorted(rows, key=lambda row: -row["multiplier"])
+
+
+def make_fig1():
+    rows = leaderboard_rows()
 
     # Layout using manual axes for crisp alignment
-    fig = plt.figure(figsize=(6.8, 3.65))
-    ax = fig.add_axes([0.23, 0.14, 0.42, 0.72])
-    ax_tbl = fig.add_axes([0.66, 0.14, 0.33, 0.72])
+    fig = plt.figure(figsize=(6.8, 4.10))
+    ax = fig.add_axes([0.23, 0.18, 0.37, 0.69])
+    ax_tbl = fig.add_axes([0.61, 0.18, 0.38, 0.69])
 
     n = len(rows)
     ys = np.arange(n)[::-1]
 
-    # Grid & axis on dot plot
-    for t in [35, 40, 45, 50, 55, 60, 65]:
-        lw = 0.9 if t == 50 else 0.55
-        col = "#b8b8b0" if t == 50 else "#e6e6e2"
-        ls = "--" if t == 50 else "-"
-        ax.axvline(t, color=col, lw=lw, ls=ls, zorder=1)
+    # Log2 grid & axis on dot plot (1/8x to 16x, fits GPT-6.3 Astra cleanly)
+    ticks = [(-3, "1/8×"), (-2, "1/4×"), (-1, "1/2×"), (0, "1×"), (1, "2×"), (2, "4×"), (3, "8×"), (4, "16×")]
+    for l2, _lab in ticks:
+        lw = 1.05 if l2 == 0 else 0.55
+        col = "#9b9b94" if l2 == 0 else "#e6e6e2"
+        ls = "--" if l2 == 0 else "-"
+        ax.axvline(l2, color=col, lw=lw, ls=ls, zorder=1)
 
     for i, r in enumerate(rows):
         y = ys[i]
         col = mark_color(r["model"])
-        # ±1 SE thick line
-        ax.plot([r["lo"], r["hi"]], [y, y], color=col, alpha=0.33, lw=4.8, solid_capstyle="round", zorder=2)
+        l2_lo = math.log2(max(r["lo"], 1e-4))
+        l2_hi = math.log2(max(r["hi"], 1e-4))
+        # ±1 geometric SE thick line
+        ax.plot([l2_lo, l2_hi], [y, y], color=col, alpha=0.34, lw=4.8, solid_capstyle="round", zorder=2)
         # Main dot
-        ax.scatter([r["score"]], [y], s=44, color=col, edgecolor="white", linewidth=1.1, zorder=3)
-        # Subtle row guide
+        ax.scatter([r["log2"]], [y], s=44, color=col, edgecolor="white", linewidth=1.1, zorder=3)
         if i < n - 1:
             ax.axhline(y - 0.5, color="#f2f2ef", lw=0.5, zorder=0)
 
-    ax.set_xlim(34, 66)
+    ax.set_xlim(-3.2, 4.35)
     ax.set_ylim(-0.6, n - 0.4)
-    ax.set_xticks([35, 40, 45, 50, 55, 60, 65])
+    ax.set_xticks([t[0] for t in ticks])
+    ax.set_xticklabels([t[1] for t in ticks], fontsize=7.4)
+    for tick_lbl, (l2, _) in zip(ax.get_xticklabels(), ticks):
+        if l2 == 0:
+            tick_lbl.set_fontweight("bold")
+            tick_lbl.set_color("#111111")
     ax.set_yticks(ys)
     ax.set_yticklabels([f"{i + 1}   {r['model']}" for i, r in enumerate(rows)], fontsize=8.3, fontweight="medium")
     ax.tick_params(axis="y", length=0, pad=6)
     ax.tick_params(axis="x", length=3, color="#cccccc")
-    ax.set_xlabel("Overall score (50 = reference average, +10 = +1 SD)", fontsize=8.0, color="#444444", labelpad=5)
+    fig.suptitle("Estimated compute advantage to match Elo vs Oct 2026 frontier avg",
+                 y=1.005, fontsize=11.5, fontweight="bold", color="#111111")
     for sp in ["top", "right", "left"]:
         ax.spines[sp].set_visible(False)
     ax.spines["bottom"].set_color("#cccccc")
 
-    # Right side: Score + 5 standardized task heatmap cells
-    ax_tbl.set_xlim(0, 6.25)
+    # Right side: Compute advantage and five per-task multiplier cells.
+    ax_tbl.set_xlim(0, 6.45)
     ax_tbl.set_ylim(-0.6, n - 0.4)
     ax_tbl.axis("off")
 
-    # Headers
-    ax_tbl.text(0.45, n - 0.15, "Score", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#333333")
+    ax_tbl.text(0.93, n - 0.16, "Compute advantage", ha="right", va="bottom", fontsize=7.2, fontweight="bold", color="#333333")
     # Spanning Polytopia head
-    ax_tbl.text(2.05, n + 0.30, "Polytopia", ha="center", va="bottom", fontsize=7.4, color="#555555")
-    ax_tbl.plot([1.15, 2.95], [n + 0.19, n + 0.19], color="#c8c8c2", lw=0.8, clip_on=False)
+    ax_tbl.text(2.15, n + 0.30, "Polytopia", ha="center", va="bottom", fontsize=7.3, color="#555555")
+    ax_tbl.plot([1.22, 3.08], [n + 0.19, n + 0.19], color="#c8c8c2", lw=0.8, clip_on=False)
 
-    col_centers = [1.55, 2.55, 3.60, 4.65, 5.70]
-    col_heads = [("", "empty"), ("", "recipes"), ("Pokémon", "3v3"), ("Fore-", "casting"), ("Generals", "tourney")]
+    col_centers = [1.65, 2.65, 3.72, 4.82, 5.90]
+    col_heads = [("", "empty"), ("", "starter"), ("Pokémon", "3v3"), ("Generals", "tourney"), ("Hex", "13×13")]
     for cx, (h1, h2) in zip(col_centers, col_heads):
         if h1:
-            ax_tbl.text(cx, n + 0.30, h1, ha="center", va="bottom", fontsize=7.3, color="#555555")
-        ax_tbl.text(cx, n - 0.15, h2, ha="center", va="bottom", fontsize=7.3, color="#555555")
+            ax_tbl.text(cx, n + 0.30, h1, ha="center", va="bottom", fontsize=6.8, color="#555555")
+        ax_tbl.text(cx, n - 0.16, h2, ha="center", va="bottom", fontsize=7.2, color="#555555")
 
-    cell_lo = np.array([247, 247, 248], dtype=float)
-    cell_hi = np.array([184, 196, 212], dtype=float)
+    cell_mid = np.array([247, 247, 248], dtype=float)
+    cell_hi = np.array([174, 196, 222], dtype=float)
+    cell_lo = np.array([236, 221, 209], dtype=float)
 
     for i, r in enumerate(rows):
         y = ys[i]
-        ax_tbl.text(0.45, y, f"{r['score']:.1f}", ha="center", va="center", fontsize=8.3, fontweight="bold", color="#111111")
-        for cx, val in zip(col_centers, r["each"]):
-            t = max(0.0, min(1.0, (val - 30.0) / 35.0))
-            rgb = (cell_lo + (cell_hi - cell_lo) * t) / 255.0
+        ax_tbl.text(0.50, y, fmt_mult(r["multiplier"], headline=True), ha="center", va="center", fontsize=8.2, fontweight="bold", color="#111111")
+        for cx, mult in zip(col_centers, r["each"]):
+            d = math.log2(max(mult, 1e-4))
+            t = min(1.0, abs(d) / 3.5)
+            target = cell_hi if d >= 0 else cell_lo
+            rgb = (cell_mid + (target - cell_mid) * t) / 255.0
             rect = patches.FancyBboxPatch(
-                (cx - 0.43, y - 0.35), 0.86, 0.70,
+                (cx - 0.45, y - 0.35), 0.90, 0.70,
                 boxstyle="round,pad=0.02,rounding_size=0.08",
                 facecolor=rgb, edgecolor="none", zorder=1
             )
             ax_tbl.add_patch(rect)
-            ax_tbl.text(cx, y, f"{val:.0f}", ha="center", va="center", fontsize=7.8, color="#222222", zorder=2)
+            ax_tbl.text(cx, y, fmt_mult(mult), ha="center", va="center", fontsize=7.4, color="#222222", zorder=2)
 
     out = OUT_DIR / "fig1_overall_ranking.pdf"
     fig.savefig(out, bbox_inches="tight", pad_inches=0.05)
@@ -338,11 +407,14 @@ def make_fig2():
     models = poly13_data["models"]
     refs = poly13_data["refs"]
 
-    labeled = [m for m in models if win_pct(m["best"]["elo"]) >= 10.0 and m["gpu"] >= 3.0]
+    labeled = [
+        m for m in models
+        if (win_pct(m["best"]["elo"]) >= 10.0 and m["gpu"] >= 3.0) or m["key"] == "astra63"
+    ]
     labeled_keys = {m["key"] for m in labeled}
     top_keys = {m["key"] for m in sorted(labeled, key=lambda m: -m["best"]["elo"])[:4]}
 
-    fig, ax = plt.subplots(figsize=(6.8, 3.85))
+    fig, ax = plt.subplots(figsize=(6.8, 3.95))
 
     # Grid
     for y in [0, 25, 50, 75, 100]:
@@ -353,7 +425,11 @@ def make_fig2():
     # Reference lines
     y_tuned = win_pct(refs["starter-200m"])
     ax.axhline(y_tuned, color="#666660", lw=0.9, ls="--", zorder=2)
-    ax.text(0.08, y_tuned + 1.8, f"Tuned PPO baseline (36 min, {round(y_tuned)}%)", fontsize=7.4, color="#555550", va="bottom")
+    ax.text(
+        0.08, y_tuned + 1.6,
+        f"Tuned PPO baseline\n(36 min, {round(y_tuned)}%)",
+        fontsize=7.3, color="#555550", va="bottom", linespacing=1.18,
+    )
 
     ax.axhline(50.0, color="#666660", lw=0.9, ls="--", zorder=2)
     ax.text(4.94, 48.2, "15-min PPO baseline (50% = even)", fontsize=7.4, color="#555550", va="top", ha="right")
@@ -438,7 +514,12 @@ def make_fig2():
 # Figure 3: Compute Multiplier — Research included vs. Training only
 # ---------------------------------------------------------------------------
 def make_fig3():
-    recipes = [r for r in budget_data["recipes"] if r["curve"]]
+    recipes = [
+        r for r in budget_data["recipes"] if r["curve"]
+    ] + [
+        r for r in budget_data.get("fill", [])
+        if r["model"] == "GPT-6.3 Astra" and r["curve"]
+    ]
     curves = []
     for r in recipes:
         pts = []
@@ -475,8 +556,8 @@ def make_fig3():
         bars.append(max(cands, key=lambda b: b["x"]))
     bars.sort(key=lambda b: -b["x"])
 
-    fig = plt.figure(figsize=(6.8, 3.35))
-    gs = fig.add_gridspec(1, 2, width_ratios=[1.52, 1.0], wspace=0.34, top=0.80, bottom=0.16, left=0.08, right=0.98)
+    fig = plt.figure(figsize=(6.8, 3.60))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.50, 1.02], wspace=0.35, top=0.79, bottom=0.15, left=0.08, right=0.98)
     ax1 = fig.add_subplot(gs[0])
     ax2 = fig.add_subplot(gs[1])
 
@@ -487,8 +568,8 @@ def make_fig3():
         for mo in legend_models
     ] + [mpl.lines.Line2D([0], [0], color=CMYK["k"], lw=1.8, label="Starter (1×)")]
     fig.legend(
-        handles=handles, loc="upper center", bbox_to_anchor=(0.52, 0.99),
-        ncol=4, frameon=False, fontsize=7.4, handlelength=1.4, columnspacing=1.2
+        handles=handles, loc="upper center", bbox_to_anchor=(0.52, 0.995),
+        ncol=5, frameon=False, fontsize=7.0, handlelength=1.2, columnspacing=0.9
     )
 
     # --- Panel (a): Research cost included ---
@@ -539,7 +620,7 @@ def make_fig3():
         zorder=8
     )
     ax1.annotate(
-        f"GPT-6.2 Astra ($8.67): {second8['x']:.1f}×",
+        f"GPT-6.2 Astra ($8.67): {round(second8['x'])}×",
         xy=(second8["cost"], second8["x"]),
         xytext=(38.5, 2.85),
         ha="center", va="bottom", fontsize=7.0, color="#b84a83",
@@ -557,29 +638,40 @@ def make_fig3():
     ax2.set_xscale("log", base=2)
     nb = len(bars)
     yb = np.arange(nb)[::-1]
+    has_below = any(b["x"] < 1.0 for b in bars)
+    b_ticks = ([0.5] if has_below else []) + [1, 2, 4, 8, 16]
+    b_labels = (["1/2"] if has_below else []) + ["1×", "2×", "4×", "8×", "16×"]
 
-    for t in [1, 2, 4, 8, 16]:
+    for t in b_ticks:
         ax2.axvline(t, color=CMYK["k"] if t == 1 else "#eaeae6", lw=1.2 if t == 1 else 0.55, zorder=1)
 
     for i, b in enumerate(bars):
         y = yb[i]
         col = model_color(b["r"]["model"])
-        # Draw bar from x=1 to x=b["x"]
-        ax2.barh(y, b["x"] - 1.0, left=1.0, height=0.56, color=col, edgecolor="none", zorder=3)
-        val_str = f"≈{round(b['x'])}×" if b["x"] >= 9.5 else f"{b['x']:.1f}×"
+        # Draw bar between 1x and b["x"] (extending left if < 1x)
+        x_left = min(1.0, b["x"])
+        x_width = abs(b["x"] - 1.0)
+        ax2.barh(y, x_width, left=x_left, height=0.56, color=col, edgecolor="none", zorder=3)
+        if b["x"] >= 9.5:
+            val_str = f"≈{round(b['x'])}×"
+        elif b["x"] >= 0.95:
+            val_str = f"{round(b['x'])}×"
+        else:
+            val_str = f"{b['x']:.1f}×"
         extra = " (extrap.)" if b["extrap"] else ""
+        label_x = max(1.0, b["x"]) * 1.12
         ax2.text(
-            b["x"] * 1.11, y, f"{val_str}{extra}",
+            label_x, y, f"{val_str}{extra}",
             va="center", ha="left", fontsize=7.5, fontweight="bold" if i == 0 else "medium",
             color="#111111"
         )
 
-    ax2.set_xlim(0.95, 36)
+    ax2.set_xlim(0.45 if has_below else 0.95, 42)
     ax2.set_ylim(-0.6, nb - 0.4)
-    ax2.set_xticks([1, 2, 4, 8, 16])
-    ax2.set_xticklabels(["1×", "2×", "4×", "8×", "16×"])
+    ax2.set_xticks(b_ticks)
+    ax2.set_xticklabels(b_labels)
     ax2.set_yticks(yb)
-    ax2.set_yticklabels([display_model(b["r"]["model"]) for b in bars], fontsize=7.6)
+    ax2.set_yticklabels([display_model(b["r"]["model"]) for b in bars], fontsize=7.5)
     ax2.tick_params(axis="y", length=0, pad=4)
     ax2.set_xlabel("Training compute multiplier (log)", fontsize=8.0, color="#444444", labelpad=4)
     for sp in ["top", "right", "left"]:
@@ -609,14 +701,15 @@ def make_fig4():
             return "#3459ba"
         return "#19337d"
 
-    fig = plt.figure(figsize=(6.8, 3.55))
-    ax = fig.add_axes([0.21, 0.14, 0.63, 0.72])
-    ax_r = fig.add_axes([0.85, 0.14, 0.14, 0.72])
+    fig = plt.figure(figsize=(6.8, 3.85))
+    ax = fig.add_axes([0.21, 0.13, 0.63, 0.74])
+    ax_r = fig.add_axes([0.85, 0.13, 0.14, 0.74])
 
-    T = 4.5
+    T = max(s["wallH"] for s in sessions) + 0.15
+    x_ticks = list(range(int(math.floor(T)) + 1))
     ys = np.arange(n)[::-1]
 
-    for t in [0, 1, 2, 3, 4]:
+    for t in x_ticks:
         ax.axvline(t, color="#eaeae6", lw=0.6, zorder=1)
 
     for i, s in enumerate(rows):
@@ -669,8 +762,8 @@ def make_fig4():
 
     ax.set_xlim(0, T)
     ax.set_ylim(-0.55, n - 0.45)
-    ax.set_xticks([0, 1, 2, 3, 4])
-    ax.set_xticklabels(["0 h", "1 h", "2 h", "3 h", "4 h"])
+    ax.set_xticks(x_ticks)
+    ax.set_xticklabels([f"{t} h" for t in x_ticks])
     ax.set_yticks(ys)
     ax.set_yticklabels(
         ["Starter recipe" if s is None else s["model"] for s in rows],
@@ -742,7 +835,7 @@ def make_fig5():
             return "below"
         return "same"
 
-    fig, ax = plt.subplots(figsize=(6.4, 3.6))
+    fig, ax = plt.subplots(figsize=(6.4, 3.85))
     n = len(models)
     ys = np.arange(n)[::-1]
 
@@ -788,49 +881,124 @@ def make_fig5():
 
 
 # ---------------------------------------------------------------------------
-# Figure 6: Capability Timeline (Feb–Nov 2026)
+# Figure 6: Capability Timeline (Feb–Dec 2026, all 31 releases, multi-task avg)
 # ---------------------------------------------------------------------------
+def _all_model_mults():
+    """Return per-model multi-task compute advantage (1x = 10-model ref avg) for all 31 releases."""
+    CELL_OFFSETS = {
+        "1h": {
+            "$2.90": 0.146952658206,
+            "$8.70": -0.010457718437,
+            "$23": -0.009175502062,
+            "$8.70, 2 h limit": 0.020613940092,
+            "$8.70, 4 h limit": -0.147933377799,
+        },
+        "8h": {
+            "$2.90": 0.043603072642,
+            "$8.70": 0.496266981517,
+            "$23": -0.334910462831,
+            "$8.70, 2 h limit": 0.087929094771,
+            "$8.70, 4 h limit": -0.292888686099,
+        },
+    }
+    ELO_PER_DOUBLING = {"poke": 25.37, "generals_t": 140.0, "hex": 164.4}
+    ANCHORS = {
+        "poly_empty_starter_gmean": 1.3021055059,
+        "recipe8_starter_gmean": 0.8730173036,
+        "poke_mean_elo": 132.3974551426,
+        "generals_mean_elo": 1106.85,
+        "hex_mean_elo": -587.5,
+    }
+
+    obs1h, obs8h = [], []
+    for r in budget_data["recipes"] + budget_data.get("fill", []):
+        if r["cell"] == "zero-shot":
+            continue
+        mo = display_model(r["model"])
+        m1 = 0.5 if (r["broken"] or r["multiplier1h"] is None) else r["multiplier1h"]
+        end = r["curve"][-1] if r["curve"] else None
+        m8 = 0.5 if (r["broken"] or not end) else starter_hours_for(end["elo"])[0] / end["hours"]
+        obs1h.append((mo, r["cell"], math.log(m1)))
+        obs8h.append((mo, r["cell"], math.log(m8)))
+
+    recipe_starter = {}
+    for mo in set(o[0] for o in obs8h):
+        e1 = [y - CELL_OFFSETS["1h"][c] for m, c, y in obs1h if m == mo and c in CELL_OFFSETS["1h"]]
+        e8 = [y - CELL_OFFSETS["8h"][c] for m, c, y in obs8h if m == mo and c in CELL_OFFSETS["8h"]]
+        if e1 and e8:
+            recipe_starter[mo] = math.exp((sum(e1) / len(e1) + sum(e8) / len(e8)) / 2.0)
+
+    off_p13 = (
+        (poly13_data["refs"]["starter-65m"] - (-207.9))
+        + (poly13_data["refs"]["starter-200m"] - 0.0)
+    ) / 2.0
+    ppo15_h = fit_hours(0.0 - off_p13)
+    p13_elo = {m["label"]: m["final"]["elo"] for m in poly13_data["models"]}
+    poke_scores = {t["id"]: t["scores"] for t in top_scores_data["tasks"]}["poke"]
+    gen_elo = {r["model"]: r["elo"] for r in generals_data["rows"]}
+    hex_elo = {m["model"]: m["elo"] for m in hex13_data["models"]}
+
+    def score_to_elo(sc: float) -> float:
+        p = min(max(sc / 100.0, 1e-6), 1.0 - 1e-6)
+        return 400.0 * math.log10(p / (1.0 - p))
+
+    out = []
+    for row in cap_data["models"]:
+        mo = row["model"]
+        fe = p13_elo.get(mo, row["finalElo"])
+        mults = [(fit_hours(fe - off_p13) / ppo15_h) / ANCHORS["poly_empty_starter_gmean"]]
+        if mo in recipe_starter:
+            mults.append(recipe_starter[mo] / ANCHORS["recipe8_starter_gmean"])
+        if mo in poke_scores:
+            mults.append(2.0 ** ((score_to_elo(poke_scores[mo]) - ANCHORS["poke_mean_elo"]) / ELO_PER_DOUBLING["poke"]))
+        if mo in gen_elo:
+            mults.append(2.0 ** ((gen_elo[mo] - ANCHORS["generals_mean_elo"]) / ELO_PER_DOUBLING["generals_t"]))
+        if mo in hex_elo:
+            mults.append(2.0 ** ((hex_elo[mo] - ANCHORS["hex_mean_elo"]) / ELO_PER_DOUBLING["hex"]))
+        gm = math.exp(sum(math.log(v) for v in mults) / len(mults))
+        tier = "full" if len(mults) == 5 else ("partial" if len(mults) > 1 else "single")
+        out.append({**row, "mult": gm, "n_tasks": len(mults), "tier": tier})
+    return sorted(out, key=lambda r: (r["date"], r["mult"]))
+
+
 def make_fig6():
-    models = sorted(cap_data["models"], key=lambda r: (r["date"], r["plotMult"]))
-    floor = cap_data["floorMult"]
+    models = _all_model_mults()
 
     def parse_dt(iso):
         return datetime.strptime(iso, "%Y-%m-%d").replace(tzinfo=timezone.utc)
 
-    # Running-best monotone frontier
+    # Running-best monotone frontier across all 31 releases
     by_date = {}
     for row in models:
         d = parse_dt(row["date"])
-        if d not in by_date or row["plotMult"] > by_date[d]["plotMult"]:
-            by_date[d] = row
+        by_date[d] = max(by_date.get(d, 0.0), row["mult"])
     frontier = []
     best = -1e9
-    for d, row in sorted(by_date.items()):
-        if row["plotMult"] > best:
-            best = row["plotMult"]
+    for d, multiplier in sorted(by_date.items()):
+        if multiplier > best:
+            best = multiplier
             frontier.append((d, best))
 
     fig, ax = plt.subplots(figsize=(6.8, 3.35))
 
     t_min = datetime(2026, 1, 22, tzinfo=timezone.utc)
-    t_max = datetime(2026, 11, 25, tzinfo=timezone.utc)
-    end_t = datetime(2026, 11, 18, tzinfo=timezone.utc)
-    y_max = 3.5
+    end_t = max(parse_dt(r["date"]) for r in models)
+    t_max = end_t + timedelta(days=7)
+    y_max = 8.6
+    y_ticks = [0, 1, 2, 4, 6, 8]
 
-    # Background bands
-    ax.axhspan(1.0, y_max, facecolor="#f4fafd", zorder=0)
-    ax.axhspan(0.0, floor, facecolor="#f6f6f3", zorder=0)
-
-    for y in [0, 1, 2, 3]:
+    for y in y_ticks:
+        if y == 1:
+            continue
         ax.axhline(y, color="#222222" if y == 0 else "#e6e6e2", lw=0.7 if y == 0 else 0.55, zorder=1)
 
     ax.axhline(1.0, color=CMYK["cDeep"], alpha=0.6, lw=1.05, ls="--", zorder=2)
-    ax.text(datetime(2026, 1, 28, tzinfo=timezone.utc), 1.07, "1× — unmodified PPO starter", fontsize=7.5, color=CMYK["cDeep"], fontweight="medium")
+    ax.text(
+        datetime(2026, 1, 28, tzinfo=timezone.utc), 1.15,
+        "Oct 2026 frontier avg (1×)", fontsize=7.4, color=CMYK["cDeep"], fontweight="bold",
+    )
 
-    ax.axhline(floor, color="#d4d4ce", lw=0.8, ls=":", zorder=2)
-    ax.text(datetime(2026, 1, 28, tzinfo=timezone.utc), floor + 0.05, "<0.43× — weaker than 5-min starter", fontsize=7.2, color="#888882")
-
-    # Step frontier curve + subtle shaded area
+    # Step frontier curve
     fx, fy = [frontier[0][0]], [frontier[0][1]]
     for d, v in frontier[1:]:
         fx.extend([d, d])
@@ -838,71 +1006,70 @@ def make_fig6():
     fx.append(end_t)
     fy.append(fy[-1])
 
-    ax.fill_between(fx, 0, fy, color=CMYK["c"], alpha=0.06, zorder=2)
-    ax.plot(fx, fy, color=CMYK["cDeep"], lw=1.7, alpha=0.88, zorder=3)
+    ax.plot(fx, fy, color=CMYK["cDeep"], lw=1.7, alpha=0.9, zorder=3)
 
-    # Scatter points (weak first, then >=1x on top)
-    weak = [r for r in models if (r["finalMult"] or 0) < 1.0]
-    strong = [r for r in models if (r["finalMult"] or 0) >= 1.0]
+    # Scatter points by task coverage: 1-task -> 2-3 tasks -> all 5 tasks
+    single = [r for r in models if r["tier"] == "single"]
+    partial = [r for r in models if r["tier"] == "partial"]
+    full = [r for r in models if r["tier"] == "full"]
 
     ax.scatter(
-        [parse_dt(r["date"]) for r in weak],
-        [r["plotMult"] for r in weak],
-        s=26, color="#989892", alpha=0.7, edgecolor="white", lw=0.9, zorder=4
+        [parse_dt(r["date"]) for r in single],
+        [r["mult"] for r in single],
+        s=18, color="#9e9e97", alpha=0.72, edgecolor="white", lw=0.7, zorder=4,
     )
     ax.scatter(
-        [parse_dt(r["date"]) for r in strong],
-        [r["plotMult"] for r in strong],
-        s=40, color=CMYK["cDeep"], alpha=0.95, edgecolor="white", lw=1.0, zorder=5
+        [parse_dt(r["date"]) for r in partial],
+        [r["mult"] for r in partial],
+        s=28, facecolor="white", edgecolor=CMYK["cDeep"], lw=1.25, alpha=0.9, zorder=5,
+    )
+    ax.scatter(
+        [parse_dt(r["date"]) for r in full],
+        [r["mult"] for r in full],
+        s=42, color=CMYK["cDeep"], alpha=0.95, edgecolor="white", lw=1.0, zorder=6,
     )
 
-    def fmt_m(x):
-        if x is None:
-            return f"<{floor:.2f}×"
-        return f"{x:.1f}×" if x >= 0.95 else f"{x:.2f}×"
-
-    # Inline callouts matching CapabilityTimeline.tsx (collision-free)
+    # Inline callouts in open space beside September & early-November frontier steps
     inline_cfg = {
-        "opus5": (0, 8, "center", "bottom"),
-        "astra": (-7, 0, "right", "center"),
-        "sol": (7, 0, "left", "center"),
-        "opus": (6, 8, "center", "bottom"),
+        "astra": (-7, 6, "right", "bottom"),
+        "fable": (-8, 1, "right", "center"),
     }
     for row in models:
         if row["key"] in inline_cfg:
             dx, dy, ha, va = inline_cfg[row["key"]]
-            mult_str = f" {fmt_m(row['finalMult'])}" if row["finalMult"] is not None else ""
             ax.annotate(
-                f"{row['short']}{mult_str}",
-                xy=(parse_dt(row["date"]), row["plotMult"]),
+                f"{row['model']} {row['mult']:.1f}×",
+                xy=(parse_dt(row["date"]), row["mult"]),
                 xytext=(dx, dy),
                 textcoords="offset points",
-                ha=ha, va=va, fontsize=7.4,
-                fontweight="bold" if (row["finalMult"] or 0) >= 1.0 else "normal",
-                color="#222222" if (row["finalMult"] or 0) >= 1.0 else "#666660",
-                zorder=6
+                ha=ha, va=va, fontsize=7.4, fontweight="bold", color="#222222",
+                zorder=7,
             )
 
-    # Right-margin stacked labels for Nov frontier cluster
-    margin_keys = {"sol62", "gem4n", "fable"}
-    margin_rows = sorted([r for r in models if r["key"] in margin_keys], key=lambda r: -r["plotMult"])
-    my_map = layout_labels([(r["key"], r["plotMult"]) for r in margin_rows], min_gap=0.32, min_y=1.5, max_y=3.25)
+    # Right-margin labels for the late-Nov and Dec frontier leaders
+    margin_keys = {"gem4n", "astra63"}
+    margin_rows = sorted([r for r in models if r["key"] in margin_keys], key=lambda r: -r["mult"])
+    my_map = layout_labels([(r["key"], r["mult"]) for r in margin_rows], min_gap=0.55, min_y=1.2, max_y=8.25)
 
     x_end_num = mdates.date2num(t_max)
     for r in margin_rows:
         cx = mdates.date2num(parse_dt(r["date"]))
-        cy = r["plotMult"]
+        cy = r["mult"]
         ly = my_map[r["key"]]
         ax.plot([cx + 4, x_end_num + 5], [cy, ly], color=CMYK["cDeep"], lw=0.75, alpha=0.45, clip_on=False)
         ax.text(
-            x_end_num + 8, ly, f"{r['short']} {fmt_m(r['finalMult'])}",
-            va="center", ha="left", fontsize=7.5, fontweight="bold", color="#222222", clip_on=False
+            x_end_num + 8, ly, f"{r['model']} {r['mult']:.1f}×",
+            va="center", ha="left", fontsize=7.4, fontweight="bold", color="#222222", clip_on=False,
         )
 
     ax.set_xlim(t_min, t_max)
-    ax.set_ylim(-0.04, y_max)
-    ax.set_yticks([0, 1, 2, 3])
-    ax.set_yticklabels(["0×", "1×", "2×", "3×"])
+    ax.set_ylim(-0.08, y_max)
+    ax.set_yticks(y_ticks)
+    ax.set_yticklabels([f"{y}×" for y in y_ticks])
+    for tick_lbl, y in zip(ax.get_yticklabels(), y_ticks):
+        if y == 1:
+            tick_lbl.set_fontweight("bold")
+            tick_lbl.set_color(CMYK["cDeep"])
 
     tick_dates = [
         datetime(2026, 2, 1, tzinfo=timezone.utc),
@@ -910,16 +1077,16 @@ def make_fig6():
         datetime(2026, 6, 1, tzinfo=timezone.utc),
         datetime(2026, 8, 1, tzinfo=timezone.utc),
         datetime(2026, 10, 1, tzinfo=timezone.utc),
-        datetime(2026, 11, 18, tzinfo=timezone.utc),
+        end_t,
     ]
     ax.set_xticks(tick_dates)
-    ax.set_xticklabels(["Feb", "Apr", "Jun", "Aug", "Oct", "Nov 2026"])
-    ax.set_ylabel("Compute multiplier vs. 15-min PPO starter", fontsize=8.2, color="#444444", labelpad=5)
-    ax.set_xlabel("Model release date (February–November 2026)", fontsize=8.2, color="#444444", labelpad=5)
+    ax.set_xticklabels(["Feb", "Apr", "Jun", "Aug", "Oct", "Dec 2026"])
+    ax.set_ylabel("Estimated compute advantage (1× = Oct 2026 avg)", fontsize=8.1, color="#444444", labelpad=5)
+    ax.set_xlabel("Model release date (February–December 2026)", fontsize=8.1, color="#444444", labelpad=5)
     for sp in ["top", "right"]:
         ax.spines[sp].set_visible(False)
 
-    fig.subplots_adjust(left=0.09, right=0.80, top=0.94, bottom=0.16)
+    fig.subplots_adjust(left=0.09, right=0.77, top=0.94, bottom=0.15)
     out = OUT_DIR / "fig6_capability_timeline.pdf"
     fig.savefig(out, bbox_inches="tight", pad_inches=0.05)
     plt.close(fig)
