@@ -3,6 +3,7 @@ import { useAgentView } from "../../view";
 import { Table } from "../shared/text";
 import { CMYK } from "./colors";
 import { useWidth } from "./Frontier13";
+import { LAB_ICON } from "./lab-icons";
 import {
   TRAINING_TASKS,
   fmtMult,
@@ -60,23 +61,17 @@ const LAB_NAME: Record<LabKey, string> = {
   thinking: "Thinking Machines",
 };
 
-// Right-margin labels for the latest frontier leaders (wide layout).
-const MARGIN_KEYS = new Set(["gem4n", "astra63"]);
-
-type InlineCfg = {
+type LabelCfg = {
   dx: number;
   dy: number;
-  anchor: "start" | "middle" | "end";
-  narrowOnly?: boolean;
-  wideOnly?: boolean;
 };
 
-// Clean inline callouts placed in open sky beside frontier-setting models.
-const INLINE_LABELS: Record<string, InlineCfg> = {
-  astra63: { dx: -11, dy: 4, anchor: "end", narrowOnly: true },
-  gem4n: { dx: -11, dy: -6, anchor: "end", narrowOnly: true },
-  fable: { dx: -11, dy: 2, anchor: "end", wideOnly: true },
-  astra: { dx: -10, dy: -9, anchor: "end" },
+// Callouts for the frontier-setting models, right-aligned at an offset from the icon.
+const LABELS: Record<string, LabelCfg> = {
+  astra63: { dx: -19, dy: 4 },
+  gem4n: { dx: 12, dy: -20 },
+  fable: { dx: -19, dy: 2 },
+  astra: { dx: -17, dy: -10 },
 };
 
 const parseUtc = (iso: string) => {
@@ -102,33 +97,35 @@ const fmtMultValue = (x: number) => {
 const fmtShortMult = (x: number) =>
   x >= 9.95 ? `${Math.round(x)}×` : `${x.toFixed(1)}×`;
 
-function layoutLabels(
-  items: { key: string; targetY: number }[],
-  minGap: number,
-  minY: number,
-  maxY: number,
-) {
-  const out = items
-    .map((i) => ({ ...i, y: i.targetY }))
-    .sort((a, b) => a.targetY - b.targetY);
-  for (let pass = 0; pass < 8; pass++) {
-    for (let i = 1; i < out.length; i++) {
-      const overlap = out[i - 1].y + minGap - out[i].y;
-      if (overlap > 0) {
-        out[i - 1].y -= overlap / 2;
-        out[i].y += overlap / 2;
+type IconNode = { key: string; x: number; y: number; size: number };
+
+// Icons are bigger than dots, so overlapping ones are pushed apart, mostly sideways: a few days off matters less
+// than a wrong multiplier. Labelled models stay exactly on their data point.
+function spreadIcons(nodes: IconNode[], maxY: number) {
+  const out = nodes.map((n) => ({ ...n, pinned: n.key in LABELS }));
+  for (let pass = 0; pass < 300; pass++) {
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const a = out[i];
+        const b = out[j];
+        if (a.pinned && b.pinned) continue;
+        const dx = b.x - a.x || 1;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        const gap = (a.size + b.size) / 2 + 0.5 - d;
+        if (gap <= 0) continue;
+        const wa = a.pinned ? 0 : b.pinned ? 1 : 0.5;
+        const px = (dx / d) * gap;
+        const py = (dy / d) * gap * 0.03;
+        a.x -= px * wa;
+        a.y -= py * wa;
+        b.x += px * (1 - wa);
+        b.y += py * (1 - wa);
       }
     }
-    if (out.length && out[0].y < minY) {
-      const shift = minY - out[0].y;
-      for (const item of out) item.y += shift;
-    }
-    if (out.length && out[out.length - 1].y > maxY) {
-      const shift = out[out.length - 1].y - maxY;
-      for (const item of out) item.y -= shift;
-    }
+    for (const n of out) if (!n.pinned) n.y = Math.min(n.y, maxY);
   }
-  return new Map(out.map((i) => [i.key, i.y]));
+  return new Map(out.map((n) => [n.key, n]));
 }
 
 export default function CapabilityTimeline() {
@@ -208,8 +205,8 @@ export default function CapabilityTimeline() {
     );
   }
 
-  const H = narrow ? 292 : 347;
-  const m = { l: 42, r: narrow ? 18 : 162, t: 10, b: 36 };
+  const H = narrow ? 300 : 400;
+  const m = { l: 42, r: 18, t: 14, b: 36 };
   const plotW = W - m.l - m.r;
   const plotH = H - m.t - m.b;
 
@@ -251,32 +248,24 @@ export default function CapabilityTimeline() {
     return line;
   })();
 
-  const marginModels = points
-    .filter((row) => MARGIN_KEYS.has(row.key))
-    .sort((a, b) => b.summary.multiplier - a.summary.multiplier);
-  const marginY = layoutLabels(
-    marginModels.map((row) => ({
+  const icons = spreadIcons(
+    points.map((row) => ({
       key: row.key,
-      targetY: sy(row.summary.multiplier),
+      x: sx(parseUtc(row.date)),
+      y: sy(row.summary.multiplier),
+      size: row.key in LABELS ? (narrow ? 18 : 26) : narrow ? 11 : 18,
     })),
-    24,
-    m.t + 12,
-    sy(0) - 20,
+    sy(0),
   );
 
   const hovered = hoverKey
     ? points.find((r) => r.key === hoverKey) ?? null
     : null;
-  const hoverPos = hovered
-    ? { x: sx(parseUtc(hovered.date)), y: sy(hovered.summary.multiplier) }
-    : null;
+  const hoverPos = hovered ? icons.get(hovered.key)! : null;
 
-  // Draw order: Polytopia-only first, 2–3 task second, 5-task on top, hovered very top.
-  const tierRank = (p: TimelinePoint) =>
-    p.key === hoverKey ? 3 : p.tier === "full" ? 2 : p.tier === "partial" ? 1 : 0;
+  // Labelled models on top. The order ignores hover: moving nodes would interrupt their fade.
   const drawOrder = [...points].sort(
-    (a, b) =>
-      tierRank(a) - tierRank(b) || a.summary.multiplier - b.summary.multiplier,
+    (a, b) => Number(a.key in LABELS) - Number(b.key in LABELS),
   );
 
   const yOne = sy(1);
@@ -337,7 +326,7 @@ export default function CapabilityTimeline() {
             strokeWidth={1.25}
             strokeDasharray="5 4"
           />
-          <text x={m.l + 8} y={yOne - 7} className="ar-ct-ref-main">
+          <text x={m.l + 8} y={narrow ? yOne + 15 : yOne - 7} className="ar-ct-ref-main">
             {narrow ? "Oct avg (1×)" : "Oct 2026 frontier avg (1×)"}
           </text>
 
@@ -374,24 +363,24 @@ export default function CapabilityTimeline() {
             );
           })}
 
-          {/* Model points */}
+          {/* White backings sit under every icon, so no icon cuts into its neighbour */}
+          {[...icons.values()].map((n) => (
+            <circle
+              key={n.key}
+              cx={n.x}
+              cy={n.y}
+              r={n.size / 2 + 1.5}
+              fill="#fff"
+            />
+          ))}
+
+          {/* Models, drawn as their lab's logo */}
           {drawOrder.map((row) => {
-            const cx = sx(parseUtc(row.date));
-            const cy = sy(row.summary.multiplier);
+            const { x: cx, y: cy, size } = icons.get(row.key)!;
             const isHovered = hoverKey === row.key;
             const dimmed = hoverKey !== null && !isHovered;
-            const isFull = row.tier === "full";
-            const isPartial = row.tier === "partial";
-            const accent = isFull || isPartial ? CMYK.cDeep : "#8f8f88";
-            const r = isHovered
-              ? isFull
-                ? 7
-                : 6
-              : isFull
-                ? 5.5
-                : isPartial
-                  ? 4.6
-                  : 3.6;
+            // The Thinking Machines logo ships on a pale tile: zoom to the mark itself.
+            const zoom = row.lab === "thinking" ? 1.35 : 1;
 
             return (
               <g
@@ -411,58 +400,56 @@ export default function CapabilityTimeline() {
                 }
                 style={{ opacity: dimmed ? 0.32 : 1 }}
               >
-                <circle cx={cx} cy={cy} r={14} fill="transparent" />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={size / 2 + 1}
+                  fill="transparent"
+                />
                 {isHovered && (
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={10}
+                    r={size / 2 + 3}
                     fill="none"
-                    stroke={accent}
+                    stroke={CMYK.cDeep}
                     strokeWidth={1.6}
                     strokeOpacity={0.55}
                   />
                 )}
-                {isPartial ? (
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r={r}
-                    fill="#fff"
-                    stroke={CMYK.cDeep}
-                    strokeWidth={1.85}
-                    strokeOpacity={isHovered ? 1 : 0.85}
+                <svg
+                  x={cx - size / 2}
+                  y={cy - size / 2}
+                  width={size}
+                  height={size}
+                  style={{ overflow: "hidden" }}
+                >
+                  <image
+                    href={LAB_ICON[row.lab]}
+                    x={(size * (1 - zoom)) / 2}
+                    y={(size * (1 - zoom)) / 2}
+                    width={size * zoom}
+                    height={size * zoom}
                   />
-                ) : (
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r={r}
-                    fill={isFull ? CMYK.cDeep : "#9e9e97"}
-                    fillOpacity={isHovered ? 1 : isFull ? 0.95 : 0.72}
-                    stroke="#fff"
-                    strokeWidth={isFull ? 1.5 : 1.1}
-                  />
-                )}
+                </svg>
               </g>
             );
           })}
 
-          {/* Inline frontier callouts in open space */}
+          {/* Frontier callouts */}
           {points.map((row) => {
-            const cfg = INLINE_LABELS[row.key];
+            const cfg = LABELS[row.key];
             if (!cfg) return null;
-            if (cfg.narrowOnly && !narrow) return null;
-            if (cfg.wideOnly && narrow) return null;
+            const { dx, dy } = cfg;
             const cx = sx(parseUtc(row.date));
             const cy = sy(row.summary.multiplier);
             const dimmed = hoverKey !== null && hoverKey !== row.key;
             return (
               <text
                 key={`lbl-${row.key}`}
-                x={cx + cfg.dx}
-                y={cy + cfg.dy}
-                textAnchor={cfg.anchor}
+                x={cx + dx}
+                y={cy + dy}
+                textAnchor="end"
                 className="ar-ct-lbl"
                 style={{ opacity: dimmed ? 0.32 : 1 }}
               >
@@ -474,43 +461,6 @@ export default function CapabilityTimeline() {
               </text>
             );
           })}
-
-          {/* Right-margin labels for the latest frontier milestones */}
-          {!narrow &&
-            marginModels.map((row) => {
-              const cx = sx(parseUtc(row.date));
-              const cy = sy(row.summary.multiplier);
-              const ly = marginY.get(row.key) ?? cy;
-              const xLabel = m.l + plotW + 14;
-              const leader = `M${(cx + 7).toFixed(1)},${cy.toFixed(1)}L${(xLabel - 5).toFixed(1)},${ly.toFixed(1)}`;
-              const dimmed = hoverKey !== null && hoverKey !== row.key;
-              return (
-                <g
-                  key={`mlbl-${row.key}`}
-                  style={{ opacity: dimmed ? 0.32 : 1 }}
-                >
-                  <path
-                    d={leader}
-                    fill="none"
-                    stroke={CMYK.cDeep}
-                    strokeWidth={1.1}
-                    strokeOpacity={0.45}
-                  />
-                  <text
-                    x={xLabel}
-                    y={ly}
-                    dominantBaseline="middle"
-                    className="ar-ct-lbl"
-                  >
-                    {row.model}
-                    <tspan className="ar-ct-lbl-val">
-                      {" "}
-                      {fmtShortMult(row.summary.multiplier)}
-                    </tspan>
-                  </text>
-                </g>
-              );
-            })}
         </svg>
 
         {/* Floating tooltip on hover / focus / tap */}
