@@ -284,7 +284,7 @@ export default function CapabilityTimeline() {
   return (
     <div className="ar-ct" ref={ref}>
       <div className="ar-ct-axis-title">
-        Estimated relative compute advantage vs Oct 2026 frontier avg
+        Relative compute advantage for equivalent game Elo
       </div>
       <div className="viz ar-ct-plot">
         <svg
