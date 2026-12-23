@@ -68,6 +68,7 @@ type LabelCfg = {
 
 // Callouts for the frontier-setting models, right-aligned at an offset from the icon.
 const LABELS: Record<string, LabelCfg> = {
+  opus56: { dx: -27, dy: 4 },
   astra63: { dx: -19, dy: 4 },
   gem4n: { dx: 12, dy: -20 },
   fable: { dx: -19, dy: 2 },
@@ -154,7 +155,7 @@ export default function CapabilityTimeline() {
     );
   }, []);
 
-  // Monotone running-best frontier across all 31 releases.
+  // Monotone running-best frontier across releases.
   const frontier = useMemo(() => {
     const byDate = new Map<number, number>();
     for (const row of points) {
@@ -182,7 +183,7 @@ export default function CapabilityTimeline() {
           "Model",
           "Lab",
           "Released",
-          "Compute advantage vs Oct 2026 frontier avg",
+          "Compute advantage vs Reference average",
           "±1 SE",
           "Tasks",
           "Per-task multipliers",
@@ -327,7 +328,7 @@ export default function CapabilityTimeline() {
             strokeDasharray="5 4"
           />
           <text x={m.l + 8} y={narrow ? yOne + 15 : yOne - 7} className="ar-ct-ref-main">
-            {narrow ? "Oct avg (1×)" : "Oct 2026 frontier avg (1×)"}
+            {narrow ? "Reference (1×)" : "Reference average (1×)"}
           </text>
 
           {/* Running-best frontier step curve */}

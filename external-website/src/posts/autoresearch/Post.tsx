@@ -2,7 +2,7 @@ import { Figure } from "../shared/text";
 import Showcase from "./Showcase";
 import ResearchLoop from "./ResearchLoop";
 import SubmissionFormats from "./SubmissionFormats";
-import TopScore from "./TopScore";
+import TopScore, { COMPUTE_RANKING, fmtMult } from "./TopScore";
 import { ForecastLead, pokeSkill } from "./Budget";
 import { CostMultiplier, costMult } from "./CostMultiplier";
 import NeonOutlierDiagrams from "./NeonOutlierDiagrams";
@@ -19,6 +19,10 @@ import "./post.css";
 // The Polytopia results are from the frontier6 and research-budget readouts under reports/polytopia/.
 // The slow-simulator and forecast designs are documented in reports/generals/slowsim-2026-11-20.md
 // and reports/forecast-skill-2026-11-19/PLAN.md.
+
+const astra = COMPUTE_RANKING.find((row) => row.model === "GPT-6.3 Astra")!;
+const opus = COMPUTE_RANKING.find((row) => row.model === "Claude Opus 5.6")!;
+const previousOpus = COMPUTE_RANKING.find((row) => row.model === "Claude Opus 5.5")!;
 
 export default function AutoresearchPost() {
   return (
@@ -38,31 +42,34 @@ export default function AutoresearchPost() {
         the policies they were able to train. Smarter, newer models trained much
         more powerful networks.
       </p>
-      <Showcase />
 
       <h2 className="ar-config ar-c1" id="results">
         Overall Ranking
       </h2>
       <p>
-        We compare models using the relative <strong>compute advantage</strong>, how much more or less training
-        compute the average recipe would need to reach the same Elo. Astra 6.3
-        reaches <strong>8.0×</strong>, nearly four times ahead of Gemini 4 Neon
-        at <strong>2.2×</strong> and Claude Fable 5.2 at{" "}
-        <strong>1.9×</strong>.
+        <strong>Claude Opus 5.6</strong> ranks second overall with an estimated{" "}
+        <strong>{fmtMult(opus.multiplier)} compute advantage</strong>, behind
+        GPT-6.3 Astra at <strong>{fmtMult(astra.multiplier)}</strong>. Opus leads
+        on Hex and comes second to Astra on Pokémon, Generals and Polytopia
+        from scratch. When we gave them a working Polytopia recipe to
+        improve, Opus placed fifth and Astra ninth.
       </p>
       <Figure
         n={1}
         wide
         caption={
           <>
-            Compute Advantage is how much less compute is needed to achieve equivalent elo, using the observed Elo gain per
-            doubling of training compute. A compute multiplier of "1" is anchored as the average of Sep&ndash;Nov reference models.
-
+            We estimate how much training compute the ten reference models
+            need on average to match each agent’s Elo. A 2× advantage means
+            the agent’s recipe needs half as much compute. The overall score
+            is the geometric mean across five tasks. We score forecasting separately.
           </>
         }
       >
         <TopScore />
       </Figure>
+
+      <Showcase />
 
       <h2 className="ar-config" id="setup">
         Benchmark Design
@@ -87,8 +94,8 @@ export default function AutoresearchPost() {
           in most tasks.
         </li>
         <li>
-          <strong>Editable training code and configs.</strong> We tried both
-          building from scratch and
+          <strong>Editable training code and configs.</strong> We asked agents
+          to build a recipe from scratch or improve a working starter.
         </li>
         <li>
           <strong>A practice suite.</strong> Agents could evaluate their models
@@ -125,10 +132,9 @@ export default function AutoresearchPost() {
         <ResearchRace />
       </Figure>
       <p>
-        GPT-6.3 Astra reached the highest checkpoint rating in the chart
-        after about two GPU-hours. Its best network scored +340 Elo against
-        the 15-minute baseline, ahead of GPT-6.2 Sol at +292. Retraining
-        Astra&rsquo;s submitted recipe from scratch produced a +319 Elo network.
+        For GPT-6.3 Astra, the best checkpoint scored +340 Elo after about two
+        GPU-hours. Retraining its submitted recipe from scratch produced a +319
+        Elo network. The overall ranking uses the retrained network.
       </p>
 
       <h2 className="ar-config ar-c2" id="efficiency">
@@ -153,9 +159,10 @@ export default function AutoresearchPost() {
           <>
             Compute multiplier of researched Polytopia recipes relative to the
             unmodified starter (1×), with research spend included on the left
-            and training compute only on the right. GPT-6.3 Astra had one
-            research setting ($8.70). For models with multiple settings, the
-            right panel shows their best geometric mean over hours 6, 7 and 8.
+            and training compute only on the right. We tested GPT-6.3 Astra,
+            Claude Opus 5.6 and Gemini Helium at one research budget ($8.70).
+            For models with multiple settings, the right panel shows their
+            best geometric mean over hours 6, 7 and 8.
           </>
         }
       >
@@ -200,14 +207,28 @@ export default function AutoresearchPost() {
         wide
         caption={
           <>
-            How eight models in the $8.70 Polytopia recipe task spent their
-            budget. Right columns show completed GPU training runs and 8-hour
-            retrain Elo.
+            How the models spent the $8.70 Polytopia research budget. The
+            right columns show the number of GPU experiments and the Elo
+            after eight hours of retraining.
           </>
         }
       >
         <RecipeTimelines />
       </Figure>
+      <p>
+        <strong>When should you ignore your best score?</strong> In the
+        separate Polytopia task where agents started from scratch, Opus 5.6
+        got its highest practice score on the last of 22 runs. It kept
+        the recipe it had submitted ten runs earlier.
+      </p>
+      <p>
+        Opus had set a rule before seeing the results. It would switch to
+        a smaller minibatch only if two runs with different random seeds
+        clearly beat its earlier recipe’s three-run average of 79.5. The new
+        runs scored 78.7 and 81.4. On those same two seeds, the earlier
+        recipe had scored 80.1 and 81.2. A new record on one seed came
+        with a bigger loss on the other.
+      </p>
       <p>
         <strong>
           Good AI research is often about finding ways to sample faster.
@@ -245,18 +266,24 @@ export default function AutoresearchPost() {
         Can models predict training outcomes without actually running them?
       </h3>
       <p>
-        Evaluating agents on full RL sessions is expensive, so we wanted a
-        cheaper signal. Could a model predict which
-        experiment would pay off? We showed each forecaster the recipe and
-        prior results available before each historical run began. We
-        found that these forecasting tasks tracked which models performed best
-        in full training runs, without using GPU time.
+        Could we identify strong researchers without spending GPU hours on
+        a full session? We asked models to predict the outcome of each
+        Pokémon training run using only the recipe and the results available
+        before that run began.
       </p>
       <p>
-        GPT-6.3 Astra and GPT-6.2 Astra scored almost identically on these
-        181 forecasts (0.409 and 0.411). On the broader set of 289 outcomes used
-        for the ranking, they scored 0.364 and 0.372. A simple regression using run length
-        and practice history scored {pokeSkill.rule.toFixed(3)}.
+        Opus 5.6 placed second at training Pokémon bots. Predicting how
+        other training runs would turn out was harder for it. Across the{" "}
+        {pokeSkill.items} runs in the chart, Opus scored 0.307, close to
+        the {pokeSkill.rule.toFixed(3)} we got from a simple regression on
+        run length and practice history. Gemini Helium scored 0.342. For
+        both models, the 90% bootstrap interval for the lead over the
+        regression included zero.
+      </p>
+      <p>
+        On a broader set of 289 outcomes, Helium scored 0.332 and Opus
+        scored 0.273. Forecasting alone would have put these two models
+        in the opposite order from the training leaderboard.
       </p>
       <Figure
         n={6}
@@ -274,12 +301,17 @@ export default function AutoresearchPost() {
         How are model training capabilities improving over time?
       </h2>
       <p>
-        We also evaluated older model releases back to February 2026 to see how
-        quickly training capability is advancing. Plotting each release&rsquo;s
-        estimated training-compute advantage across all RL tasks it completed shows a
-        steep inflection: February through August releases all sit at 0.1× or
-        below, often unable to beat random play on empty-starter Polytopia. 
-        September releases like Astra 6 and Opus 5.5 are roughly 10x stronger, and GPT-6.3 Astra in december lifts the multi-task frontier another <strong>8.0× over those</strong>.
+        We tested models released as far back as February 2026. Some early
+        models completed only one task, so we can make a more direct
+        comparison between two releases that completed all five.
+      </p>
+      <p>
+        From Claude Opus 5.5 to 5.6, the estimated compute advantage rose
+        from {previousOpus.multiplier.toFixed(2)}× to {opus.multiplier.toFixed(2)}×,
+        a <strong>{(opus.multiplier / previousOpus.multiplier).toFixed(1)}× increase</strong>.
+        In Hex, the bot trained by Opus 5.5 lost
+        every game against our MoHex reference opponent. The bot trained
+        by Opus 5.6 won 84.4% of its games against the same opponent.
       </p>
       <Figure
         n={7}
@@ -287,7 +319,7 @@ export default function AutoresearchPost() {
         caption={
           <>
             Estimated compute advantage for equivalent Elo across game RL tasks by
-            release date, relative to October 2026 frontier average. Earlier datapoints are based on fewer tasks per model.
+            release date, relative to the original ten-model baseline. Some earlier models completed fewer tasks.
           </>
         }
       >

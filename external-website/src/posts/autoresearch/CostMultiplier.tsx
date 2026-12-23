@@ -111,7 +111,7 @@ const usd = (v: number) => `$${v < 10 ? v.toFixed(2) : v.toFixed(0)}`;
 const hrs = (h: number) =>
   h < 1 ? `${Math.round(h * 60)} min` : `${+h.toFixed(h < 10 ? 1 : 0)} h`;
 const fx = (v: number) =>
-  v >= 0.95
+  v >= 9.95
     ? `${Math.round(v)}×`
     : v >= 0.095
       ? `${v.toFixed(1)}×`
@@ -150,7 +150,9 @@ const point = (r: Recipe, hours: number, elo: number, final: boolean): Pt => {
 };
 const recipes = [
   ...DATA.recipes,
-  ...DATA.fill.filter((r) => r.model === "GPT-6.3 Astra"),
+  ...DATA.fill.filter((r) =>
+    ["GPT-6.3 Astra", "Claude Opus 5.6", "Gemini Helium"].includes(r.model),
+  ),
 ].filter((r) => r.curve.length);
 // The fresh 1 h finals (finals1h) are left off the plot: they only added noise (owner request, 2026-11-23).
 const curves = recipes.map((r) => ({
@@ -235,19 +237,19 @@ function TrainBars({
   activeModel: string | null;
   onHoverModel: (model: string | null) => void;
 }) {
-  const hasBelow = bars.some((p) => p.x < 1);
+  const minBar = Math.min(1, ...bars.map((p) => p.x));
   const m = { l: 12, r: 52, t: BAR_TOP, b: AXIS_BOTTOM };
   const H = PANEL_H;
   const maxBar = Math.max(...bars.map((p) => p.x));
   const topTick = 2 ** Math.max(4, Math.ceil(Math.log2(maxBar)));
-  const L0 = Math.log2(hasBelow ? 1 / 2 : 1),
+  const L0 = Math.floor(Math.log2(minBar)),
     L1 = Math.log2(topTick);
   const sx = (x: number) =>
     m.l +
     ((Math.log2(Math.min(Math.max(x, 2 ** L0), 2 ** L1)) - L0) / (L1 - L0)) *
       (W - m.l - m.r);
-  const ticks: number[] = hasBelow ? [1 / 2] : [];
-  for (let t = 1; t <= topTick; t *= 2) ticks.push(t);
+  const ticks: number[] = [];
+  for (let t = 2 ** L0; t <= topTick; t *= 2) ticks.push(t);
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
@@ -429,7 +431,7 @@ export function CostMultiplier() {
     title: `${displayModel(q.r.model)}, ${q.r.cell}`,
     lines: [
       `${hrs(q.hours)} trained: as strong as the starter recipe after ${q.extrap ? "about " : ""}${hrs(q.sh)}${q.extrap ? ` (extrapolated past its ${hrs(TOP.hours)} run)` : ""}`,
-      `${q.extrap ? "≈" : ""}${fx(q.x)} less compute than the starter recipe, research included`,
+      `${q.extrap ? "≈" : ""}${fx(q.x)} compute multiplier vs. starter, research included`,
       `research ${usd(q.r.spentUsd)} + training ${usd(q.hours * RATE)} = ${usd(q.cost)}; training alone ${q.extrap ? "≈" : ""}${fx(q.xTrain)}`,
     ],
   }));

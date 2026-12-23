@@ -13,6 +13,8 @@ export const CMYK = {
 // lower-cased model name, so more specific names come first ("6.2 astra" before "astra"). The extra hues (blue,
 // orange, purple, teal) pass the dataviz validator together with cyan, magenta and yellow in legend order.
 const MODEL: Record<string, { color: string }> = {
+  "opus 5.6": { color: "#b23f28" },
+  helium: { color: "#5756a9" },
   "6.3 astra": { color: "#00766c" },
   "6.2 astra": { color: "#f08cc0" },
   neon: { color: "#2f55c4" },

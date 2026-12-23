@@ -138,7 +138,7 @@ export default function RecipeTimelines() {
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label="Polytopia $8.70 recipe research sessions across eight models, showing GPU run schedules, experiment counts, and 8-hour Elo"
+          aria-label="Polytopia $8.70 recipe research sessions across models, showing GPU run schedules, experiment counts, and 8-hour Elo"
           onClick={(e) => {
             if (e.target === e.currentTarget) setTip(null);
           }}

@@ -18,7 +18,7 @@ import { starterHoursFor } from "./CostMultiplier";
 // (1.0× = average of the ten reference models; 2.0× = achieves the same Elo with half as much training compute;
 // ratios between any two models are invariant to the reference choice). Adding newer models such as GPT-6.3 Astra
 // scores them against the same frozen reference anchors (with Generals recomputed over the ten reference models after
-// the 21-network tournament refit):
+// the 23-network tournament refit):
 //   - Polytopia empty & starter: direct inversion of the measured 82-network Polytopia PPO starter curve (10 min–64 h).
 //   - Pokémon 3v3, Generals, Hex 13×13: locally log-linear Elo-to-compute conversion 2^((Elo - mean) / beta), using
 //     empirical Elo-per-doubling slopes estimated from retained same-recipe runs and throughput/checkpoint curves.
@@ -151,12 +151,12 @@ const ELO_PER_DOUBLING: Record<"poke" | "generals_t" | "hex", number> = {
 };
 
 // Frozen reference anchors (1.0× = geometric mean of the original ten reference models on each task).
-// Generals mean updated to 1106.85 over those ten models after the 21-network tournament refit with GPT-6.3 Astra.
+// Generals uses the same ten reference models after refitting the 23-network tournament with Opus 5.6 and Helium.
 const ANCHORS = {
   poly_empty_starter_gmean: 1.3021055059,
   recipe8_starter_gmean: 0.8730173036,
   poke_mean_elo: 132.3974551426,
-  generals_mean_elo: 1106.85,
+  generals_mean_elo: 1076.74,
   hex_mean_elo: -587.5,
 };
 
@@ -431,7 +431,7 @@ export default function TopScore() {
         head={[
           "#",
           "Model",
-          "Compute advantage (1× = Oct 2026 frontier avg)",
+          "Compute advantage (1× = ten-model reference average)",
           "±1 geometric SE across tasks",
           ...TRAINING_TASKS.map((id) => `${SHORT_TASK[id]} (mult; raw)`),
         ]}
@@ -454,8 +454,8 @@ export default function TopScore() {
 
   // Wide: rank · name · log2 dot plot · compute adv · five per-task multiplier cells.
   const narrow = W < 600;
-  const L0 = -3; // 1/8×
-  const L1 = 4.2; // ~18× (fits GPT-6.3 Astra's 15.6× upper whisker cleanly)
+  const L0 = Math.min(-3, ...COMPUTE_RANKING.map(r => Math.log2(r.lo) - 0.18));
+  const L1 = Math.max(4.2, ...COMPUTE_RANKING.map(r => Math.log2(r.hi) + 0.18));
   const rowH = narrow ? 42 : 31;
   const cellW = 46;
   const cellGap = 3;
@@ -505,7 +505,7 @@ export default function TopScore() {
   return (
     <div className="viz ar-top" ref={ref}>
       <div className="ts-title">
-        Compute savings per equivilent achieved game Elo 
+        Estimated training compute advantage at equal Elo
       </div>
       <div className="ar-top-plot">
         <svg
