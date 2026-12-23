@@ -2,7 +2,7 @@ import { Figure } from "../shared/text";
 import Showcase from "./Showcase";
 import ResearchLoop from "./ResearchLoop";
 import SubmissionFormats from "./SubmissionFormats";
-import TopScore, { COMPUTE_RANKING, fmtMult } from "./TopScore";
+import TopScore, { fmtMult } from "./TopScore";
 import { ForecastLead, pokeSkill } from "./Budget";
 import { CostMultiplier, costMult } from "./CostMultiplier";
 import NeonOutlierDiagrams from "./NeonOutlierDiagrams";
@@ -20,9 +20,10 @@ import "./post.css";
 // The slow-simulator and forecast designs are documented in reports/generals/slowsim-2026-11-20.md
 // and reports/forecast-skill-2026-11-19/PLAN.md.
 
-const astra = COMPUTE_RANKING.find((row) => row.model === "GPT-6.3 Astra")!;
-const opus = COMPUTE_RANKING.find((row) => row.model === "Claude Opus 5.6")!;
-const previousOpus = COMPUTE_RANKING.find((row) => row.model === "Claude Opus 5.5")!;
+// Keep the published article quotes on the December 22 snapshot as the figures update.
+const astra = { multiplier: 8.050585290256878 };
+const opus = { multiplier: 6.760838420306718 };
+const previousOpus = { multiplier: 0.9314982803037738 };
 
 export default function AutoresearchPost() {
   return (

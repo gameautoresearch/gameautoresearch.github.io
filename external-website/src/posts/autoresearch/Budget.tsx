@@ -649,7 +649,7 @@ export function ForecastLead() {
   }
   const narrow = W < 480, HI = 0.55, FIT = DATA.pokeSkill.rule;
   const row = narrow ? 46 : 32;
-  const m = { l: narrow ? 10 : 162, r: narrow ? 46 : 50, t: 28, b: 44 };
+  const m = { l: narrow ? 10 : 205, r: narrow ? 46 : 50, t: 28, b: 44 };
   const H = m.t + m.b + SKILL.length * row;
   const sx = (v: number) => m.l + (Math.max(0, Math.min(HI, v)) / HI) * (W - m.l - m.r);
   const fmtSkill = (v: number) => v.toFixed(2);

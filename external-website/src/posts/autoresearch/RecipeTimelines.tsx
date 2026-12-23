@@ -102,7 +102,7 @@ export default function RecipeTimelines() {
   const rightGap = 14;
   const m = narrow
     ? { l: 8, r: 8, t: 8, b: 44 }
-    : { l: 152, r: rightGap + runsW + eloW, t: 32, b: 44 };
+    : { l: 196, r: rightGap + runsW + eloW, t: 32, b: 44 };
   const rowH = narrow ? 68 : 50;
   const starterRowH = narrow ? 44 : 38;
   const H = m.t + m.b + SESSIONS.length * rowH + starterRowH;

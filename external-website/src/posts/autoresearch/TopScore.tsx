@@ -18,7 +18,7 @@ import { starterHoursFor } from "./CostMultiplier";
 // (1.0× = average of the ten reference models; 2.0× = achieves the same Elo with half as much training compute;
 // ratios between any two models are invariant to the reference choice). Adding newer models such as GPT-6.3 Astra
 // scores them against the same frozen reference anchors (with Generals recomputed over the ten reference models after
-// the 23-network tournament refit):
+// the 24-network tournament refit):
 //   - Polytopia empty & starter: direct inversion of the measured 82-network Polytopia PPO starter curve (10 min–64 h).
 //   - Pokémon 3v3, Generals, Hex 13×13: locally log-linear Elo-to-compute conversion 2^((Elo - mean) / beta), using
 //     empirical Elo-per-doubling slopes estimated from retained same-recipe runs and throughput/checkpoint curves.
@@ -151,12 +151,12 @@ const ELO_PER_DOUBLING: Record<"poke" | "generals_t" | "hex", number> = {
 };
 
 // Frozen reference anchors (1.0× = geometric mean of the original ten reference models on each task).
-// Generals uses the same ten reference models after refitting the 23-network tournament with Opus 5.6 and Helium.
+// Generals uses the same ten reference models after refitting the 24-network tournament with DeepSeek V4.1 Flash 1214.
 const ANCHORS = {
   poly_empty_starter_gmean: 1.3021055059,
   recipe8_starter_gmean: 0.8730173036,
   poke_mean_elo: 132.3974551426,
-  generals_mean_elo: 1076.74,
+  generals_mean_elo: 1071.97,
   hex_mean_elo: -587.5,
 };
 
@@ -464,7 +464,7 @@ export default function TopScore() {
     ? 0
     : TRAINING_TASKS.length * cellW + (TRAINING_TASKS.length - 1) * cellGap;
   const scoreW = 54;
-  const nameW = narrow ? 0 : 144;
+  const nameW = narrow ? 0 : 175;
   const m = {
     l: narrow ? 8 : 26 + nameW,
     r: narrow ? scoreW : scoreW + (cellsW ? cellsW + cellsGap : 0),
@@ -477,10 +477,10 @@ export default function TopScore() {
     const l2 = Math.max(L0, Math.min(L1, Math.log2(Math.max(mult, 1e-4))));
     return m.l + 6 + ((l2 - L0) / (L1 - L0)) * (plotR - m.l - 12);
   };
-  const ticks: [number, string][] = narrow
+  const ticks: [number, string][] = narrow || plotR - m.l < 235
     ? [
         [0.125, "1/8×"],
-        [0.25, "1/4×"],
+
         [1, "1×"],
         [4, "4×"],
         [16, "16×"],

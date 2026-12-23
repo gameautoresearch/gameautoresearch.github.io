@@ -26,6 +26,8 @@ const MODEL: Record<string, { color: string }> = {
   astra: { color: CMYK.m },
   opus: { color: CMYK.y },
   kimi: { color: CMYK.k },
+  "deepseek v4.1 flash 1214": { color: "#086480" },
+  "deepseek v4 pro": { color: "#94632a" },
   deepseek: { color: "#6b6b6b" },
   glm: { color: "#9a9a9a" },
   luna: { color: "#b5b5b5" },
